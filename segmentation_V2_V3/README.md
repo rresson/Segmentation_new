@@ -59,17 +59,19 @@ python main.py
 | --- | --- | --- |
 | 1 | pretrain 联合训练 → 加载本次最佳 backbone → 冻结 backbone、训练新 head | 同一 `runN/pretrain`、`runN/head1` |
 | 2 | 手动指定 checkpoint，提取并冻结 backbone，训练新 head | 所选 backbone 所属 run 的下一个 `headN` |
-| 3 | 手动指定完整模型，冻结已有 head，仅训练 backbone（custom） | 新的 `runN/custom`，记录权重来源 |
+| 3 | 手动指定完整模型和待训练层（custom） | 新的 `runN/custom`，记录权重来源 |
+
+选 3 后，输入 checkpoint 路径，菜单会列出当前模型的可选模块。输入 `decode_head backbone.fusion3` 可同时微调分割头和最后一个融合模块；输入 `backbone` 可单独训练整个 backbone。多个层名可用空格或逗号分隔，输入 `?` 可查看全部参数名。输入无效时可以重新选择。非交互命令用 `--trainable-prefixes` 指定范围；旧脚本直接传 `--choice 3` 且省略层名时，沿用只训练 backbone 的行为。结果目录的 `config.json` 记录选定的范围，`trainable_parameters.txt` 记录参与优化的参数。
 
 选项 2/3 在菜单中输入 checkpoint 文件路径；也可不显示菜单，直接指定参数：
 
 ```bash
 python main.py --choice 1 --data-root /path/to/ADEChallengeData2016 --pretrain-epochs 50 --head-epochs 20
 python main.py --head-branches 3 --choice 2 --checkpoint runs/ade20k_v2_v3/run1/pretrain/backbone_best_miou.pth
-python main.py --choice 3 --checkpoint runs/ade20k_v2_v3/run1/pretrain/best_miou.pth
+python main.py --choice 3 --checkpoint runs/ade20k_v2_v3/run1/pretrain/best_miou.pth --trainable-prefixes decode_head backbone.fusion3
 ```
 
-指定 `--choice` 可直接启动，省略 `--head-branches` 时沿用配置。选项 1 的两个阶段都采用选定的 V2 head。选项 2 可用同一份 backbone 权重分别启动单路和三路实验。选项 3 冻结 checkpoint 中已训练的 head，所选路数必须与该完整模型一致。
+指定 `--choice` 可直接启动，省略 `--head-branches` 时沿用配置。选项 1 的两个阶段都采用选定的 V2 head。选项 2 可用同一份 backbone 权重分别启动单路和三路实验。选项 3 加载 checkpoint 中已有的 head，所选路数必须与完整模型一致。
 
 三个 pipeline 选项默认使用完整训练集和验证集，每阶段最多 100 轮。`--epochs` 可设置各阶段的上限，`--pretrain-epochs` 和 `--head-epochs` 优先设置相应阶段。可用 `--max-train-samples` 和 `--max-val-samples` 指定子集大小，0 表示使用全部样本。
 
@@ -86,7 +88,7 @@ runs/ade20k_v2_v3/
 │   ├── head1/
 │   └── head2/       # 重启后再次选择同一 backbone
 └── run2/
-    ├── custom/      # 选项 3 得到新的 backbone
+    ├── custom/      # 选项 3 的微调结果
     └── head1/       # 随后选择 run2/custom 的 backbone
 ```
 

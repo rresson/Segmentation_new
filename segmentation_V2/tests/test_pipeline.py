@@ -1,3 +1,4 @@
+from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import hashlib
@@ -11,6 +12,7 @@ import pytest
 import torch
 
 from segmentation import Config
+from segmentation.cli import launch_pipeline
 from segmentation.pipeline import backbone_training_checkpoint, checkpoint_run, run_pipeline
 from segmentation.run_paths import reserve_head_directory
 from test_mobile_v2 import make_data
@@ -40,7 +42,7 @@ def assert_frozen_backbone(source, output):
         torch.testing.assert_close(value, model['backbone.' + name], rtol=0, atol=0)
 
 
-def test_all_three_choices_keep_lineage_and_exact_frozen_states(tmp_path):
+def test_all_three_choices_keep_lineage_and_exact_frozen_states(tmp_path, monkeypatch, capsys):
     cfg = small_config(tmp_path)
     root = Path(cfg.output_root)
     joint = run_pipeline(cfg, 1)
@@ -57,19 +59,29 @@ def test_all_three_choices_keep_lineage_and_exact_frozen_states(tmp_path):
     assert not (root / 'run2').exists()
 
     initial = torch.load(source.with_name('best_miou.pth'), weights_only=True)['model']
-    custom = run_pipeline(cfg, 3, checkpoint=str(source))
+    answers = iter(["3", str(source), "", "backbone.fusi", "?", "decode_head， backbone.fusion3"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    custom = launch_pipeline(ArgumentParser(), cfg, choice=None, checkpoint=None,
+                             pretrain_epochs=None, head_epochs=None)
+    transcript = capsys.readouterr().out
+    assert "自定义训练" in transcript and "训练前缀不能为空" in transcript
+    assert "没有参数匹配 'backbone.fusi'" in transcript
+    assert next(name for name in initial if name.endswith(".weight")) in transcript
     output = root / 'run2/custom'
-    assert Path(custom['backbone']['output_dir']) == output
+    assert Path(custom['custom']['output_dir']) == output
+    assert custom['backbone'] is custom['custom']
     trained = torch.load(output / 'last.pth', weights_only=True)
-    assert all(name.startswith('backbone.') for name in trained['trainable_names'])
-    assert any(not torch.equal(value, trained['model'][name]) for name, value in initial.items()
-               if name.startswith('backbone.') and name.endswith('weight'))
+    selected = ('decode_head.', 'backbone.fusion3.')
+    assert all(name.startswith(selected) for name in trained['trainable_names'])
+    for prefix in selected:
+        assert any(not torch.equal(initial[name], trained['model'][name])
+                   for name in trained['trainable_names'] if name.startswith(prefix))
     for name, value in initial.items():
-        if name.startswith('decode_head.'):
+        if not name.startswith(selected):
             torch.testing.assert_close(value, trained['model'][name], rtol=0, atol=0)
-    assert custom['backbone']['components']['decode_head']['trainable_parameters'] == 0
+    assert (output / 'trainable_parameters.txt').read_text().splitlines() == trained['trainable_names']
     saved = json.loads((output / 'config.json').read_text())
-    assert saved['trainable_prefixes'] == ['backbone']
+    assert saved['trainable_prefixes'] == ['decode_head', 'backbone.fusion3']
     assert saved['model_checkpoint'] == str(source.with_name('best_miou.pth'))
     for folder in (root / 'run1/pretrain', first_head, root / 'run1/head2', output):
         assert (folder / 'config.json').is_file()
@@ -107,17 +119,20 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     assert_frozen_backbone(source, root / 'run1/head2')
     assert second.stdout.count('pre-training detection:') == 1
 
-    # 非交互命令也从同一入口进入 pipeline；custom 仅更新 backbone。
-    third = subprocess.run(common + ['--choice', '3', '--checkpoint', str(source)],
+    # 无层名的旧脚本仍训练 backbone；显式选择可以只训练一个子模块。
+    train_prefix = 'backbone.fusion3' if entrypoint == 'pipeline.py' else 'backbone'
+    third = subprocess.run(common + ['--choice', '3', '--checkpoint', str(source)]
+                           + (['--trainable-prefixes', train_prefix] if entrypoint == 'pipeline.py' else []),
                            text=True, capture_output=True, cwd=tmp_path, env=env, timeout=120)
     assert third.returncode == 0, third.stdout + third.stderr
     assert '请选择' not in third.stdout
     custom = root / 'run2/custom'
     initial = torch.load(source.with_name('best_miou.pth'), weights_only=True)['model']
     trained = torch.load(custom / 'last.pth', weights_only=True)
-    assert all(name.startswith('backbone.') for name in trained['trainable_names'])
+    assert trained['config']['trainable_prefixes'] == (train_prefix,)
+    assert all(name.startswith(train_prefix + '.') for name in trained['trainable_names'])
     for name, value in initial.items():
-        if name.startswith('decode_head.'):
+        if not name.startswith(train_prefix + '.'):
             torch.testing.assert_close(value, trained['model'][name], rtol=0, atol=0)
     assert json.loads((custom / 'pipeline.json').read_text())['choice'] == 3
 
@@ -155,6 +170,7 @@ def test_main_explicit_mode_and_resume_skip_pipeline(tmp_path):
     ['--resume', 'missing.pth', '--head-epochs', '2'],
     ['--backbone-checkpoint', 'missing.pth'],
     ['--choice', '2'],
+    ['--choice', '2', '--trainable-prefixes', 'decode_head'],
 ])
 def test_main_rejects_ambiguous_or_incomplete_cli_before_training(tmp_path, arguments):
     project = Path(__file__).resolve().parents[1]

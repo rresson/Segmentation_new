@@ -22,7 +22,9 @@ python -u main.py --choice 2 \
 | --- | --- | --- |
 | 1 | 联合预训练，然后冻结最佳 backbone 并训练新 head | 自动使用本次 pretrain 的最佳 backbone |
 | 2 | 冻结 backbone，训练新 head | 手动指定匹配的 V2 backbone 权重或本工程完整模型 |
-| 3 | 冻结已有 head，仅训练 backbone | 完整模型必须含有所选 head，或提供可核对的配套完整 checkpoint |
+| 3 | 加载已有模型，微调用户输入的层 | 完整模型必须含有所选 head，或提供可核对的配套完整 checkpoint |
+
+选 3 后，输入 checkpoint 路径，菜单会列出当前模型的可选模块。输入 `decode_head backbone.fusion3` 可同时微调分割头和最后一个融合模块；输入 `backbone` 可单独训练整个 backbone。多个层名可用空格或逗号分隔，输入 `?` 可查看全部参数名。输入无效时可以重新选择。非交互命令用 `--trainable-prefixes` 指定范围；旧脚本直接传 `--choice 3` 且省略层名时，沿用只训练 backbone 的行为。结果目录的 `config.json` 记录选定的范围，`trainable_parameters.txt` 记录参与优化的参数。
 
 pipeline 沿用全量数据、每阶段最多 100 轮、验证 mIoU 连续 10 轮未创新高时早停的默认设置。基础种子为 42，按 epoch 做余弦衰减，默认初始 LR 为 0.001，最低为 0.000001。与 baseline 比较时，两边使用同一绝对数据路径、样本上限、种子和训练预算。新实验的默认输出根目录为 `runs/ade20k_lr_aspp`。选项 2 沿用原 pipeline 的归属规则，若权重位于已有 `runN/阶段/` 目录，会在该 run 下新建 `headN`。每个阶段在 `config.json` 中记录实际配置，在 `samples.json` 中记录训练和验证样本。
 

@@ -10,16 +10,19 @@ def name_matches(name: str, prefix: str) -> bool:
     return name == prefix or name.startswith(prefix + ".")
 
 
-def configure_trainable(model: nn.Module, prefixes: tuple[str, ...]) -> list[str]:
-    prefixes = tuple(p.rstrip(".") for p in prefixes)
+def validate_prefixes(names: list[str], prefixes: tuple[str, ...]) -> tuple[str, ...]:
+    prefixes = tuple(dict.fromkeys(p.rstrip(".") for p in prefixes))
     if not prefixes or any(not p for p in prefixes):
         raise ValueError("训练前缀不能为空。")
-    named = list(model.named_parameters())
     for prefix in prefixes:
-        if not any(name_matches(name, prefix) for name, _ in named):
-            raise ValueError(
-                f"没有参数匹配 {prefix!r}，请检查 model.named_parameters()。"
-            )
+        if not any(name_matches(name, prefix) for name in names):
+            raise ValueError(f"没有参数匹配 {prefix!r}，请检查层名。")
+    return prefixes
+
+
+def configure_trainable(model: nn.Module, prefixes: tuple[str, ...]) -> list[str]:
+    named = list(model.named_parameters())
+    prefixes = validate_prefixes([name for name, _ in named], prefixes)
     for name, parameter in named:
         parameter.requires_grad_(any(name_matches(name, prefix) for prefix in prefixes))
         parameter.grad = None

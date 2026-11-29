@@ -1,6 +1,7 @@
 """三种训练流程，以及由用户选择的 checkpoint 决定的实验归属。"""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from contextlib import closing
 import hashlib
@@ -14,6 +15,8 @@ import torch
 from .checkpoints import checkpoint_state, validate_metadata
 from .config import Config, PIPELINE_DEFAULTS, prepare_config, with_training_defaults
 from .models.uploaded_backbone import BACKBONE_MODULES
+from .freezing import validate_prefixes
+from .models import build_model
 from .run_paths import _new_run
 from .trainer import run_experiment
 from .utils import resolve_path
@@ -71,7 +74,7 @@ def _has_head(state) -> bool:
 
 
 def backbone_training_checkpoint(selected: Path, cfg: Config | None = None) -> Path:
-    """训练 backbone 时必须有已训练的 head；校验导出 backbone 与完整权重配对。"""
+    """解析 custom 初始化所用的完整模型，核对导出 backbone 与完整权重的配对。"""
     checkpoint = torch.load(selected, map_location="cpu", weights_only=True)
     state = checkpoint_state(checkpoint)
     if _has_head(state):
@@ -84,7 +87,7 @@ def backbone_training_checkpoint(selected: Path, cfg: Config | None = None) -> P
     paired = selected.with_name(paired_names.get(selected.name, "best_miou.pth"))
     if selected.name not in paired_names or not paired.is_file():
         raise ValueError(
-            "单独训练 backbone 需要冻结已有 head。请选择完整 best_miou.pth/last.pth，"
+            "custom 需要含已有 head 和 backbone 的完整模型。请选择完整 best_miou.pth/last.pth，"
             "或保留 backbone_best_miou.pth/backbone_last.pth 同目录的配套完整 checkpoint。"
         )
     checkpoint = torch.load(paired, map_location="cpu", weights_only=True)
@@ -111,8 +114,9 @@ def _record(report: dict, choice: int, selected: Path | None, loaded: Path | Non
 
 
 def run_pipeline(config: Config, choice: int, *, checkpoint: str = "",
-                 pretrain_epochs: int | None = None, head_epochs: int | None = None) -> dict:
-    """1: pretrain→head；2: head-only；3: backbone-only（custom）。"""
+                 pretrain_epochs: int | None = None, head_epochs: int | None = None,
+                 layer_selection: tuple[str, ...] | Callable[[list[str]], tuple[str, ...]] = ("backbone",)) -> dict:
+    """1: pretrain→head；2: head-only；3: 按选定的参数前缀微调完整模型。"""
     if choice not in (1, 2, 3):
         raise ValueError("choice must be 1, 2 or 3")
     if config.resume:
@@ -162,12 +166,18 @@ def run_pipeline(config: Config, choice: int, *, checkpoint: str = "",
         return {"choice": choice, "run_dir": str(owner), "head": head}
 
     full_checkpoint = backbone_training_checkpoint(selected, base)
-    # 更新 backbone 后是一份新的 backbone 实验，另建 run，保留来源信息。
+    # 在分配 run 前核对当前 head/backbone 的真实参数名。预览不加载预训练权重。
+    with torch.random.fork_rng(devices=[]):
+        preview = build_model(prepare_config(replace(base, mode="custom")), initialize_stem=False)
+        names = [name for name, _ in preview.named_parameters()]
+        del preview
+    requested = layer_selection(names) if callable(layer_selection) else layer_selection
+    prefixes = validate_prefixes(names, requested)
     owner = _new_run(root)
-    backbone = run_experiment(replace(
+    custom = run_experiment(replace(
         base, mode="custom", run_name=owner.name,
-        model_checkpoint=str(full_checkpoint), trainable_prefixes=("backbone",),
+        model_checkpoint=str(full_checkpoint), trainable_prefixes=prefixes,
         allow_random_backbone=False,
     ))
-    _record(backbone, choice, selected, full_checkpoint)
-    return {"choice": choice, "run_dir": str(owner), "backbone": backbone}
+    _record(custom, choice, selected, full_checkpoint)
+    return {"choice": choice, "run_dir": str(owner), "custom": custom, "backbone": custom}  # 兼容旧调用方

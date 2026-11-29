@@ -50,7 +50,9 @@ ADEChallengeData2016/
 | --- | --- | --- |
 | 1 | pretrain 联合训练 backbone + mini head，然后加载本次最佳 backbone，冻结它并训练新 mini head | 同一 `runN/pretrain`、`runN/head1` |
 | 2 | 用户选择 checkpoint，提取 backbone 并冻结，训练新 mini head | 该来源对应 run 的下一个 `headN` |
-| 3 | 用户选择完整 mini 模型，冻结已训练 head，仅训练 backbone（custom） | 新建 `runN/custom` |
+| 3 | 加载已有完整 mini 模型，微调用户输入的层（custom） | 新建 `runN/custom` |
+
+选 3 后，输入 checkpoint 路径，菜单会列出当前模型的可选模块。输入 `decode_head backbone.fusion3` 可同时微调分割头和最后一个融合模块；输入 `backbone` 可单独训练整个 backbone。多个层名可用空格或逗号分隔，输入 `?` 可查看全部参数名。输入无效时可以重新选择。非交互命令用 `--trainable-prefixes` 指定范围；旧脚本直接传 `--choice 3` 且省略层名时，沿用只训练 backbone 的行为。结果目录的 `config.json` 记录选定的范围，`trainable_parameters.txt` 记录参与优化的参数。
 
 选项 2/3 必须手动提供权重路径。选项 3 若提供独立 `backbone_best_miou.pth` / `backbone_last.pth`，同目录须保留对应 `best_miou.pth` / `last.pth`；程序先核对 backbone 张量完全匹配，再加载完整 mini 模型。
 
@@ -59,7 +61,7 @@ ADEChallengeData2016/
 ```bash
 python main.py --choice 1 --data-root /path/to/ADEChallengeData2016 --pretrain-epochs 50 --head-epochs 20
 python main.py --choice 2 --checkpoint runs/ade20k_v2_v3_mini/run1/pretrain/backbone_best_miou.pth
-python main.py --choice 3 --checkpoint runs/ade20k_v2_v3_mini/run1/head1/best_miou.pth
+python main.py --choice 3 --checkpoint runs/ade20k_v2_v3_mini/run1/head1/best_miou.pth --trainable-prefixes decode_head backbone.fusion3
 ```
 
 未指定阶段轮数时，两阶段各用 `Config.epochs`。第一阶段失败或未生成最佳 backbone 时，不启动 head 阶段。
@@ -97,7 +99,7 @@ python main.py --choice 2 --checkpoint ../segmentation_V2_V3/runs/ade20k_v2_v3/r
 backbone 结构与预处理配置相同即可严格加载；attention 类型或 learnable squeeze 不同会明确拒绝。
 旧工程的完整模型也可作为选项 2 的来源，只提取 backbone。
 
-**旧版完整 head 不能作为 mini 的完整模型初始化、续训或选项 3 的冻结 head。** 请先用旧 backbone 训练 mini head，再使用产生的完整 mini checkpoint。Mini checkpoint 保存 `head_name="mobile_c3_mini"`、`head_width` 和 `context_expanded_channels`，完整加载与续训均校验这些字段。
+**旧版完整 head 不能作为 mini 的完整模型初始化、续训或选项 3 的完整模型权重。** 请先用旧 backbone 训练 mini head，再使用产生的完整 mini checkpoint。Mini checkpoint 保存 `head_name="mobile_c3_mini"`、`head_width` 和 `context_expanded_channels`，完整加载与续训均校验这些字段。
 
 ## 单阶段和续训
 
@@ -105,7 +107,7 @@ backbone 结构与预处理配置相同即可严格加载；attention 类型或 
 python main.py --mode pretrain --data-root /path/to/ADEChallengeData2016
 python main.py --mode head --backbone-checkpoint runs/ade20k_v2_v3_mini/run1/pretrain/backbone_best_miou.pth
 python main.py --mode head --resume runs/ade20k_v2_v3_mini/run1/head1/last.pth
-python main.py --mode custom --trainable-prefixes backbone --resume runs/ade20k_v2_v3_mini/run2/custom/last.pth
+python main.py --mode custom --trainable-prefixes decode_head backbone.fusion3 --resume runs/ade20k_v2_v3_mini/run2/custom/last.pth
 ```
 
 `--mode` / `--resume` 选择单阶段流程，不与 `--choice`、`--checkpoint` 或阶段轮数混用。

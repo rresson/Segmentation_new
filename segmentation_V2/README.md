@@ -20,7 +20,9 @@ python main.py
 | --- | --- | --- | --- |
 | 1 | pretrain 联合训练，然后运行 head 阶段 | 第一步训练 backbone + head；第二步加载本次最佳 backbone，新建 head 并冻结 backbone | 同一 `runN/pretrain`、`runN/head1` |
 | 2 | 单独训练 head | 用户手动选择 backbone 或完整模型 checkpoint；提取 backbone，冻结它，训练新 head | 所选 backbone 所属 run 的下一个 `headN` |
-| 3 | 单独训练 backbone，使用 custom 模式 | 用户手动选择权重；加载完整模型，冻结已训练 head，仅更新 backbone | 新的 `runN/custom`，记录原权重路径 |
+| 3 | 自定义训练范围（custom） | 加载已有完整模型，仅更新输入的层 | 新的 `runN/custom`，记录原权重路径 |
+
+选 3 后，输入 checkpoint 路径，菜单会列出当前模型的可选模块。输入 `decode_head backbone.fusion3` 可同时微调分割头和最后一个融合模块；输入 `backbone` 可单独训练整个 backbone。多个层名可用空格或逗号分隔，输入 `?` 可查看全部参数名。输入无效时可以重新选择。非交互命令用 `--trainable-prefixes` 指定范围；旧脚本直接传 `--choice 3` 且省略层名时，沿用只训练 backbone 的行为。结果目录的 `config.json` 记录选定的范围，`trainable_parameters.txt` 记录参与优化的参数。
 
 选项 2/3 必须手动输入 checkpoint 路径，或通过 `--checkpoint` 指定；pipeline 不自动猜测最近一次预训练实验。它会按所选流程设置模式、初始化路径和可训练范围；数据、网络及优化超参数沿用 Config。pipeline 用于新训练；断点续训使用后面的 `main.py --resume`。
 
@@ -48,17 +50,17 @@ python main.py --choice 2 --checkpoint runs/ade20k/run1/pretrain/backbone_best_m
 
 标准布局中的 checkpoint 归入它所在的 `runN`，即使该 run 位于另一个输出根目录。普通外部 checkpoint 首次使用时在 `output_root` 下分配 run，并用内容指纹和绝对路径记录归属。该绑定保存在输出根目录的 `.pipeline_sources.sqlite3`，实验目录保存 `backbone_source.json`；后续重启继续复用。外部文件内容改变会建立新的归属。
 
-### 选项 3：固定已训练 head，只训练 backbone
+### 选项 3：加载已有模型并选择待训练的层
 
 ```bash
-python main.py --choice 3 --checkpoint runs/ade20k/run1/pretrain/backbone_best_miou.pth
+python main.py --choice 3 --checkpoint runs/ade20k/run1/pretrain/backbone_best_miou.pth --trainable-prefixes decode_head backbone.fusion3
 ```
 
-分割任务仍需通过 head 计算损失。此模式会读取同目录的配套 `best_miou.pth`，验证其中的 backbone 与所选导出文件完全匹配，再冻结 head 参数、BatchNorm buffers 和 Dropout，只更新 backbone。
+分割任务仍需通过 head 计算损失。此模式会读取同目录的配套 `best_miou.pth`，验证其中的 backbone 与所选导出文件完全匹配，再按所选层微调。
 
-`backbone_last.pth` 对应 `last.pth`。也可以直接选择完整 `best_miou.pth` 或 `last.pth`。只有独立 backbone 且没有配套完整模型时，会要求提供含已训练 head 的完整 checkpoint，避免固定随机 head 训练。
+`backbone_last.pth` 对应 `last.pth`。也可以直接选择完整 `best_miou.pth` 或 `last.pth`。只有独立 backbone 且没有配套完整模型时，会要求提供含已训练 head 的完整 checkpoint。
 
-更新后的 backbone 属于新的实验，例如 `run2/custom`。以后选它的 `backbone_best_miou.pth` 训练 head，将保存到 `run2/head1`。
+微调后的完整模型单独保存，例如 `run2/custom`。以后选它的 `backbone_best_miou.pth` 训练 head，将保存到 `run2/head1`。
 
 ## 输出结构
 
@@ -70,7 +72,7 @@ runs/ade20k/
 │   ├── head2/                  # 选项 2 再次调用 run1 的 backbone
 │   └── head3/
 └── run2/
-    ├── custom/                 # 选项 3 训练得到新的 backbone
+    ├── custom/                 # 选项 3 微调后保存完整模型和 backbone
     └── head1/                  # 选项 2 选择 run2/custom 的 backbone
 ```
 
@@ -87,7 +89,7 @@ runs/ade20k/
 
 ## 原始单阶段入口与续训
 
-`main.py --mode pretrain/head/custom` 显式选择单阶段训练；不带这些选项时显示 pipeline 菜单。custom 的训练范围由 `Config.trainable_prefixes` 决定；pipeline 选项 3 会明确设置为 `("backbone",)`。
+`main.py --mode pretrain/head/custom` 显式选择单阶段训练；不带这些选项时显示 pipeline 菜单。custom 的训练范围由 `Config.trainable_prefixes` 决定；pipeline 选项 3 使用本次输入的训练范围。
 
 ```bash
 python main.py --mode head --model-checkpoint runs/ade20k/run1/pretrain/best_miou.pth --run-name run1
@@ -99,7 +101,7 @@ python main.py --mode head --model-checkpoint runs/ade20k/run1/pretrain/best_mio
 python main.py --mode head --resume runs/ade20k/run1/head1/last.pth
 ```
 
-续训时保持原实验的总 epochs、学习率、数据、网络配置及可训练范围。未提供 `output_dir` 时从 resume 文件推导原目录；显式提供时必须与 resume 文件同目录。custom backbone-only 的续训还需在 Config 中保留 `trainable_prefixes=("backbone",)`。`run_name` 留空或与该 checkpoint 所属 run 一致。resume 不创建新编号。
+续训时保持原实验的总 epochs、学习率、数据、网络配置及可训练范围。未提供 `output_dir` 时从 resume 文件推导原目录；显式提供时必须与 resume 文件同目录。custom 续训使用与原训练相同的 `--trainable-prefixes`。`run_name` 留空或与该 checkpoint 所属 run 一致。resume 不创建新编号。
 
 `backbone_checkpoint` 仅初始化 backbone，`model_checkpoint` 初始化完整网络；二者不会恢复优化器。`resume` 恢复本训练器的完整状态。手动 checkpoint 应与 Config 的 attention/fusion/head/aux 等结构选项一致，加载时会严格校验。
 
