@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 790" width="1240" height="790" role="img" aria-labelledby="title desc">
+  <title id="title">V2 SeaFormer + PP-LiteSeg 分割头</title>
+  <desc id="desc">c3 进入 SPPM，逐级与 c2、f3 在两个 UAFM 中融合，再分类为 150 类，整网 997316 个参数。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#35675f" stroke-width="1.3"/></marker>
+    <style>
+      text {font-family:"Noto Sans CJK SC","DejaVu Sans",sans-serif;fill:#182f36}
+      .h1 {font-size:34px;font-weight:700} .sub {font-size:17px;fill:#486269}
+      .col {font-size:17px;font-weight:bold;fill:#416568;letter-spacing:1px}
+      .label {font-size:21px;font-weight:bold} .body {font-size:16px} .note {font-size:15px;fill:#486269}
+      .shape {font-size:17px;font-weight:bold;fill:#155f51}
+      .stage {fill:#edf6f2;stroke:#9bbfb2;stroke-width:1.4} .encode{fill:#eef3f6;stroke:#afc0ca;stroke-width:1.4}
+      .edge{fill:none;stroke:#35675f;stroke-width:2.2;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1240" height="790" fill="#fafbf8"/>
+  <text x="38" y="54" class="h1">V2 SeaFormer + PP-LiteSeg</text>
+  <text x="40" y="92" class="sub">输入 256 × 256 · ADE20K 150 类 · 特征尺寸依次为通道 × 高 × 宽</text>
+  <path d="M40 113H1200" stroke="#c3d1cd"/>
+  <text x="40" y="147" class="col">骨干输出</text>
+  <text x="377" y="147" class="col">分割头</text>
+  <rect x="39" y="170" width="249" height="80" rx="10" class="encode"/>
+  <text x="58" y="202" class="label">c3 · context3</text><text x="58" y="232" class="body">Stride 32　64 × 8 × 8</text>
+  <rect x="39" y="322" width="249" height="80" rx="10" class="encode"/>
+  <text x="58" y="354" class="label">c2 · context2</text><text x="58" y="384" class="body">Stride 16　64 × 16 × 16</text>
+  <rect x="39" y="474" width="249" height="80" rx="10" class="encode"/>
+  <text x="58" y="506" class="label">f3 · fusion3</text><text x="58" y="536" class="body">Stride 8　64 × 32 × 32</text>
+  <path d="M288 210H367 M288 362H367 M288 514H367" fill="none" stroke="#35675f" stroke-width="2.2"/>
+  <path d="M340 210H367" class="edge"/><path d="M340 362H367" class="edge"/><path d="M340 514H367" class="edge"/>
+  <rect x="375" y="165" width="437" height="91" rx="10" class="stage"/>
+  <text x="395" y="199" class="label">SPPM · 金字塔池化</text>
+  <text x="395" y="230" class="body">池化 1 / 2 / 4 → 分支相加 → 128 × 8 × 8</text>
+  <path d="M594 256V310" class="edge"/><text x="610" y="288" class="note">双线性插值</text>
+  <rect x="375" y="317" width="437" height="91" rx="10" class="stage"/>
+  <text x="395" y="351" class="label">UAFM · 空间注意力融合</text>
+  <text x="395" y="382" class="body">对齐 128 通道 → 融合 → 64 × 16 × 16</text>
+  <path d="M594 408V462" class="edge"/><text x="610" y="440" class="note">双线性插值</text>
+  <rect x="375" y="469" width="437" height="91" rx="10" class="stage"/>
+  <text x="395" y="503" class="label">UAFM · 空间注意力融合</text>
+  <text x="395" y="534" class="body">对齐 64 通道 → 融合 → 32 × 32 × 32</text>
+  <path d="M594 560V592" class="edge"/>
+  <rect x="375" y="600" width="437" height="93" rx="10" fill="#fcf2df" stroke="#d9c59d" stroke-width="1.4"/>
+  <text x="395" y="634" class="label">分类 · 3×3 卷积 → 1×1 卷积</text>
+  <text x="395" y="665" class="body">32 → 32 → 150 通道</text>
+  <path d="M594 693V719" class="edge"/>
+  <text x="475" y="748" class="shape">logits　150 × 32 × 32</text>
+  <rect x="852" y="165" width="351" height="408" rx="12" fill="#fff" stroke="#ccd7d3"/>
+  <text x="875" y="205" class="label">每个位置如何融合</text>
+  <text x="875" y="248" class="body">横向特征 L、上采样深层特征 H</text>
+  <text x="875" y="285" class="body">各自沿通道取均值和最大值</text>
+  <text x="875" y="322" class="body">拼接 4 张图 → 卷积 4→2→1</text>
+  <text x="875" y="359" class="body">Sigmoid 得到空间权重 α</text>
+  <path d="M875 391H1178" stroke="#d8e1dd"/>
+  <text x="875" y="430" class="shape">融合 = α × L + (1 − α) × H</text>
+  <text x="875" y="473" class="body">最后经 3×3 卷积输出下一层特征。</text>
+  <text x="875" y="528" class="note">UAFM 把同一个位置的权重</text>
+  <text x="875" y="551" class="note">应用到所有通道。</text>
+  <text x="40" y="747" class="note">骨干 757,860 参数</text>
+  <text x="852" y="747" class="note">分割头 239,456 · 整网 997,316</text>
+</svg>
