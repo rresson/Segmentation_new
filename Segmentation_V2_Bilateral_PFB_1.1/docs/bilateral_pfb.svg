@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="896" height="662" viewBox="0 0 896 662" role="img" aria-labelledby="title desc">
+  <title id="title">V2 SeaFormer 双级双边注意力解码器</title>
+  <desc id="desc">输入图像 256×256。末级 context3 在 8×8 尺度提取深层特征，与 context2 在 16×16 尺度进行第一次双边融合。精炼后的结果与 fusion3 在 32×32 尺度进行第二次融合，输出 150 类。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#516675" d="M0 0L8 4L0 8Z"/></marker>
+    <style>
+      .text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;text-anchor:middle;fill:#19313c}
+      .title{font-size:18px;font-weight:bold}.body{font-size:15px}.sub{font-size:13px;fill:#415965}
+      .source{fill:#eaf2f7;stroke:#88aabc}.local{fill:#eff6fa;stroke:#85aebf}.context{fill:#edf6f1;stroke:#83ad97}
+      .fusion{fill:#fff5e6;stroke:#bd9a61}.box{rx:10;stroke-width:1.3}
+      .label{font-size:14px;font-weight:bold;fill:#36515a;text-anchor:start}
+      .flow{fill:none;stroke:#516675;stroke-width:1.6;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="896" height="662" fill="#fff"/>
+  <g class="text">
+    <text class="title" x="448" y="29">V2 SeaFormer · 双级双边注意力分割头</text>
+    <text class="sub" x="448" y="52">输入图像 256 × 256，图中张量按 通道 × 高 × 宽 标注</text>
+    <rect class="source box" x="26" y="73" width="224" height="58"/><text class="body" x="138" y="97">fusion3 · 步幅 8</text><text class="sub" x="138" y="119">64 × 32 × 32</text>
+    <rect class="source box" x="336" y="73" width="224" height="58"/><text class="body" x="448" y="97">context2 · 步幅 16</text><text class="sub" x="448" y="119">64 × 16 × 16</text>
+    <rect class="source box" x="646" y="73" width="224" height="58"/><text class="body" x="758" y="97">context3 · 步幅 32</text><text class="sub" x="758" y="119">64 × 8 × 8</text>
+
+    <path class="flow" d="M758 131V156"/>
+    <rect class="context box" x="625" y="158" width="245" height="62"/><text class="body" x="747" y="183">倒残差 → 3×3 卷积</text><text class="sub" x="747" y="205">96 × 8 × 8</text>
+
+    <rect x="273" y="244" width="608" height="145" rx="14" fill="#f9fbfc" stroke="#c2ced3"/>
+    <text class="label" x="290" y="268">第一级 · 步幅 16</text>
+    <path class="flow" d="M448 131V276"/>
+    <rect class="local box" x="307" y="278" width="253" height="48"/><text class="body" x="433" y="299">空间注意力 → 3×3 投影</text><text class="sub" x="433" y="317">64 通道</text>
+    <path class="flow" d="M747 220V276"/>
+    <rect class="context box" x="584" y="278" width="280" height="48"/><text class="body" x="724" y="299">通道注意力 → 1×1 投影</text><text class="sub" x="724" y="317">64 通道，最近邻上采样 → 3×3 均值池化</text>
+    <path class="flow" d="M433 326V336H562V346"/><path class="flow" d="M724 326V336H605V346"/>
+    <rect class="fusion box" x="370" y="348" width="449" height="31"/><text class="body" x="594" y="369">拼接 → 1×1 融合 → 3×3 精炼　64 × 16 × 16</text>
+
+    <rect x="15" y="426" width="866" height="143" rx="14" fill="#f9fbfc" stroke="#c2ced3"/>
+    <text class="label" x="30" y="450">第二级 · 步幅 8</text>
+    <path class="flow" d="M138 131V423H194V457"/><path class="flow" d="M594 379V457"/>
+    <rect class="local box" x="86" y="459" width="270" height="47"/><text class="body" x="221" y="479">空间注意力 → 3×3 投影</text><text class="sub" x="221" y="498">48 通道</text>
+    <rect class="context box" x="472" y="459" width="320" height="47"/><text class="body" x="632" y="479">通道注意力 → 1×1 投影</text><text class="sub" x="632" y="498">48 通道，最近邻上采样 → 3×3 均值池化</text>
+    <path class="flow" d="M221 506V518H423V530"/><path class="flow" d="M632 506V518H468V530"/>
+    <rect class="fusion box" x="240" y="532" width="416" height="29"/><text class="body" x="448" y="552">拼接 → 1×1 融合　48 × 32 × 32</text>
+
+    <path class="flow" d="M448 561V597"/>
+    <rect x="261" y="599" width="374" height="44" rx="10" fill="#233f4d"/>
+    <text x="448" y="627" class="body" style="fill:#fff">1×1 分类器　150 × 32 × 32</text>
+  </g>
+</svg>
