@@ -179,7 +179,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     assert '请输入 head 路数' not in first.stdout and '请选择 [1/2/3]' in first.stdout
     for stage in ('pretrain', 'head1'):
         saved = json.loads((root / 'run1' / stage / 'config.json').read_text())
-        assert (saved['backbone_name'], saved['head_name']) == ('seaformer', 'lr_aspp_v1_2_1')
+        assert (saved['backbone_name'], saved['head_name']) == ('seaformer', 'lr_aspp_v1_2_1_guided')
     assert first.stdout.count('pre-training detection:') == 2
     source = root / 'run1/pretrain/backbone_best_miou.pth'
     second = subprocess.run(common, input=f'2\n"{source}"\n', text=True, capture_output=True,
@@ -212,7 +212,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
         if not name.startswith(train_prefix + '.'):
             torch.testing.assert_close(value, trained['model'][name], rtol=0, atol=0)
     assert json.loads((custom / 'pipeline.json').read_text())['choice'] == 3
-    assert json.loads((custom / 'pipeline.json').read_text())['head_name'] == 'lr_aspp_v1_2_1'
+    assert json.loads((custom / 'pipeline.json').read_text())['head_name'] == 'lr_aspp_v1_2_1_guided'
     with pytest.raises(ValueError, match='head_width'):
         run_pipeline(replace(cfg, output_root=str(root), head_width=16), 3,
                      checkpoint=str(source.with_name('best_miou.pth')))
@@ -231,7 +231,7 @@ def test_main_explicit_mode_and_resume_skip_pipeline(tmp_path):
     env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'OMP_NUM_THREADS': '2', 'MKL_NUM_THREADS': '2'}
     first = subprocess.run(common + ['--mode=pretrain', '--head-width', '128', '--head-refine-channels', '0',
                                      '--detail-source', 'fusion3', '--no-spatial-attention',
-                                     '--no-high-classifier-first'],
+                                     '--no-high-classifier-first', '--no-semantic-guidance', '--aux-loss-weight', '0.27'],
                            stdin=subprocess.DEVNULL,
                            text=True, capture_output=True, cwd=tmp_path, env=env, timeout=120)
     assert first.returncode == 0, first.stdout + first.stderr
@@ -250,7 +250,8 @@ def test_main_explicit_mode_and_resume_skip_pipeline(tmp_path):
     saved = json.loads((output / 'config.json').read_text())
     assert (saved['head_width'], saved['head_refine_channels']) == (128, 0)
     assert saved['detail_source'] == 'fusion3'
-    assert saved['spatial_attention'] is saved['high_classifier_first'] is False
+    assert saved['spatial_attention'] is saved['high_classifier_first'] is saved['semantic_guidance'] is False
+    assert saved['aux_loss_weight'] == 0.27
     assert before == (output / 'history.csv').read_bytes()
     assert not (root / 'run2').exists()
 
