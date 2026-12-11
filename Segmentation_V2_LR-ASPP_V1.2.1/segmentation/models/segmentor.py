@@ -27,7 +27,7 @@ class Segmentor(nn.Module):
             raise ValueError("detail_source must be fusion1 or fusion3")
         self.detail_source = detail_source
 
-    def forward(self, x: Tensor) -> Tensor:
+    def forward(self, x: Tensor, *, return_aux: bool = False) -> Tensor | tuple[Tensor, Tensor]:
         frozen = not any(
             parameter.requires_grad
             for parameter in self.backbone.parameters()
@@ -38,12 +38,12 @@ class Segmentor(nn.Module):
         with torch.no_grad() if frozen else nullcontext():
             f1, _, f3, _ = self.backbone(x)
         detail = f3 if self.detail_source == "fusion3" else f1
-        return self.decode_head((detail, f3))
+        return self.decode_head((detail, f3), return_aux=return_aux)
 
 
 def build_model(cfg: Config, *, initialize_stem: bool | None = None) -> Segmentor:
-    if cfg.backbone_name != "seaformer" or cfg.head_name != "lr_aspp_v1_2_1":
-        raise ValueError("This project supports only seaformer + lr_aspp_v1_2_1")
+    if cfg.backbone_name != "seaformer" or cfg.head_name != "lr_aspp_v1_2_1_guided":
+        raise ValueError("This project supports only seaformer + lr_aspp_v1_2_1_guided")
     if initialize_stem is None:
         initialize_stem = cfg.stem_pretrained and not (
             cfg.resume or cfg.backbone_checkpoint or cfg.model_checkpoint
@@ -54,5 +54,6 @@ def build_model(cfg: Config, *, initialize_stem: bool | None = None) -> Segmento
     )
     head = LRASPPHead(backbone.out_channels[2], cfg.num_classes, cfg.head_width,
                       cfg.head_refine_channels, spatial_attention=cfg.spatial_attention,
-                      high_classifier_first=cfg.high_classifier_first)
+                      high_classifier_first=cfg.high_classifier_first,
+                      semantic_guidance=cfg.semantic_guidance)
     return Segmentor(backbone, head, detail_source=cfg.detail_source)
