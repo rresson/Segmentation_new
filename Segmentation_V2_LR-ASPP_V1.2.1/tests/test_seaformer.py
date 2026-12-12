@@ -121,7 +121,7 @@ def test_pretrain_head_and_actual_checkpoint_resume(tmp_path, capsys):
     cfg = Config(mode="pretrain", stem_pretrained=False, data_root=str(data),
                  output_dir=str(tmp_path / "pretrain"), epochs=2, save_every=1,
                  batch_size=2, crop_size=32, val_short_side=32, val_max_side=40,
-                 scale_range=(1.0, 1.0), amp=False, device="cpu", head_width=16)
+                 scale_range=(1.0, 1.0), amp=False, device="cpu", head_width=16, aux_loss_weight=0.27)
     report = run_experiment(cfg)
     log = capsys.readouterr().out
     assert log.index("Attention matrix MACs") < log.index("Epoch 001")
@@ -146,10 +146,14 @@ def test_pretrain_head_and_actual_checkpoint_resume(tmp_path, capsys):
     resumed = tmp_path / "resume"
     resumed.mkdir()
     shutil.copy2(output / "epoch_001.pth", resumed / "epoch_001.pth")
-    resume_cfg = replace(head_cfg, output_dir=str(resumed), resume=str(resumed / "epoch_001.pth"))
+    resume_cfg = replace(head_cfg, output_dir=str(resumed), resume=str(resumed / "epoch_001.pth"),
+                         aux_loss_weight=None)
     run_experiment(resume_cfg)
     restored = torch.load(resumed / "last.pth", weights_only=True)
     assert restored["epoch"] == 2 and restored["optimizer"]["state"]
+    assert restored["config"]["aux_loss_weight"] == 0.27
+    with pytest.raises(ValueError, match="aux_loss_weight"):
+        run_experiment(replace(resume_cfg, aux_loss_weight=0.0))
     for name, value in last["model"].items():
         torch.testing.assert_close(restored["model"][name], value, rtol=0, atol=0)
 

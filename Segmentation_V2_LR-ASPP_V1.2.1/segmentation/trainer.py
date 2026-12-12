@@ -198,6 +198,7 @@ def run_experiment(config: Config) -> dict:
         f"CNN={cfg.backbone_name} | "
         f"head={cfg.head_name} | "
         f"device={device} | seed={cfg.seed} | "
+        f"aux_loss_weight={cfg.aux_loss_weight:g} | "
         f"cosine_lr={cfg.learning_rate:g} -> {cfg.min_lr:g}\n"
         f"train={len(train_set)} | "
         f"val={len(val_set)} | "

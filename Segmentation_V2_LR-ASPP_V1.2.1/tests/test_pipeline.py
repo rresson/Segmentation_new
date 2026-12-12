@@ -47,6 +47,7 @@ def assert_frozen_backbone(source, output):
 
 def test_pipeline_budget_and_explicit_limits():
     full = prepare_config(Config(), training_defaults=PIPELINE_DEFAULTS)
+    assert full.aux_loss_weight == 0.1
     assert (full.epochs, full.early_stopping_patience) == (100, 10)
     assert (full.max_train_samples, full.max_val_samples) == (0, 0)
     single = prepare_config(Config())
@@ -58,6 +59,9 @@ def test_pipeline_budget_and_explicit_limits():
     assert (short.max_train_samples, short.max_val_samples) == (7, 3)
     with pytest.raises(ValueError, match='early_stopping_patience'):
         prepare_config(replace(cfg, early_stopping_patience=-1))
+    for weight in (-1, float('nan'), float('inf'), True):
+        with pytest.raises(ValueError, match='aux_loss_weight'):
+            prepare_config(replace(cfg, aux_loss_weight=weight))
 
 
 def test_resume_checkpoint_created_before_early_stopping(tmp_path):
@@ -180,6 +184,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     for stage in ('pretrain', 'head1'):
         saved = json.loads((root / 'run1' / stage / 'config.json').read_text())
         assert (saved['backbone_name'], saved['head_name']) == ('seaformer', 'lr_aspp_v1_2_1')
+        assert saved['aux_loss_weight'] == 0.1
     assert first.stdout.count('pre-training detection:') == 2
     source = root / 'run1/pretrain/backbone_best_miou.pth'
     second = subprocess.run(common, input=f'2\n"{source}"\n', text=True, capture_output=True,
@@ -195,7 +200,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
 
     # 无层名的旧脚本仍训练 backbone；显式选择可以只训练一个子模块。
 
-    flags = ['--head-branches', '2']
+    flags = ['--head-branches', '2', '--aux-loss-weight', '0.2']
     train_prefix = 'backbone.fusion3' if entrypoint == 'pipeline.py' else 'backbone'
     third = subprocess.run(common + flags + ['--choice', '3', '--checkpoint', str(source)]
                            + (['--trainable-prefixes', train_prefix] if entrypoint == 'pipeline.py' else []),
@@ -206,6 +211,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     custom = root / 'run2/custom'
     initial = torch.load(source.with_name('best_miou.pth'), weights_only=True)['model']
     trained = torch.load(custom / 'last.pth', weights_only=True)
+    assert trained['config']['aux_loss_weight'] == 0.2
     assert trained['config']['trainable_prefixes'] == (train_prefix,)
     assert all(name.startswith(train_prefix + '.') for name in trained['trainable_names'])
     for name, value in initial.items():
@@ -231,7 +237,7 @@ def test_main_explicit_mode_and_resume_skip_pipeline(tmp_path):
     env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'OMP_NUM_THREADS': '2', 'MKL_NUM_THREADS': '2'}
     first = subprocess.run(common + ['--mode=pretrain', '--head-width', '128', '--head-refine-channels', '0',
                                      '--detail-source', 'fusion3', '--no-spatial-attention',
-                                     '--no-high-classifier-first'],
+                                     '--no-high-classifier-first', '--aux-loss-weight', '0'],
                            stdin=subprocess.DEVNULL,
                            text=True, capture_output=True, cwd=tmp_path, env=env, timeout=120)
     assert first.returncode == 0, first.stdout + first.stderr
@@ -239,6 +245,10 @@ def test_main_explicit_mode_and_resume_skip_pipeline(tmp_path):
     assert '请选择' not in first.stdout
     assert not (output / 'pipeline.json').exists()
     assert not (root / 'run1/head1').exists()
+    # 旧版 V1.2.1 只有主损失，断点配置中没有辅助系数字段。
+    checkpoint = torch.load(output / 'last.pth', weights_only=True)
+    assert checkpoint['config'].pop('aux_loss_weight') == 0.0
+    torch.save(checkpoint, output / 'last.pth')
     # 已完成 checkpoint 的续训应直接恢复原目录，不再弹出菜单或创建 run2。
     before = (output / 'history.csv').read_bytes()
     resumed = subprocess.run(common + ['--mode', 'pretrain', '--resume', str(output / 'last.pth')],
@@ -250,6 +260,7 @@ def test_main_explicit_mode_and_resume_skip_pipeline(tmp_path):
     saved = json.loads((output / 'config.json').read_text())
     assert (saved['head_width'], saved['head_refine_channels']) == (128, 0)
     assert saved['detail_source'] == 'fusion3'
+    assert saved['aux_loss_weight'] == 0.0
     assert saved['spatial_attention'] is saved['high_classifier_first'] is False
     assert before == (output / 'history.csv').read_bytes()
     assert not (root / 'run2').exists()

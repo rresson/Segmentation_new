@@ -26,6 +26,8 @@ def add_config_arguments(parser, *, single_stage=True):
     parser.add_argument("--lr", "--learning-rate", dest="learning_rate", type=float,
                         help="当前阶段的初始学习率，默认 0.001")
     parser.add_argument("--min-lr", type=float, help="余弦衰减的最低学习率，默认 0.000001")
+    parser.add_argument("--aux-loss-weight", type=float,
+                        help="高层辅助 CE 权重，新实验默认 0.1，0 关闭，断点续训沿用保存值")
     paths = ("data-root", "output-root", "device")
     if single_stage:
         paths += ("output-dir", "run-name", "backbone-checkpoint", "model-checkpoint", "resume")

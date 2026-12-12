@@ -96,3 +96,10 @@ def test_high_classifier_runs_at_chosen_resolution_with_equivalent_logits(hw):
         head.high_classifier.register_forward_pre_hook(lambda module, args: sizes.append(args[0].shape[-2:]))
     torch.testing.assert_close(early(inputs), late(inputs), rtol=1e-5, atol=1e-6)
     assert sizes == [tuple((s + 1) // 2 for s in hw), hw]
+    sizes.clear()
+    early_main, early_aux = early(inputs, return_aux=True)
+    late_main, late_aux = late(inputs, return_aux=True)
+    assert sizes == [early_aux.shape[-2:], hw, early_aux.shape[-2:]]
+    torch.testing.assert_close(early_aux, late_aux, rtol=0, atol=0)
+    torch.testing.assert_close(early_main, early(inputs), rtol=0, atol=0)
+    torch.testing.assert_close(late_main, late(inputs), rtol=0, atol=0)

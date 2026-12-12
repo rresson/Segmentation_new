@@ -52,7 +52,7 @@ class LRASPPHead(nn.Module):
             self.spatial_attention = nn.Conv2d(2, 1, 3, padding=1, bias=False)
             nn.init.zeros_(self.spatial_attention.weight)
 
-    def forward(self, features: Sequence[Tensor]) -> Tensor:
+    def forward(self, features: Sequence[Tensor], *, return_aux: bool = False) -> Tensor | tuple[Tensor, Tensor]:
         low, fused = features
         high = self.high_pool(fused)
         h, w = high.shape[-2:]
@@ -64,9 +64,10 @@ class LRASPPHead(nn.Module):
             semantic = F.relu(semantic + self.refine(semantic))
         gated = semantic * gate
         size = low.shape[-2:]
+        native_logits = None
         if self.high_classifier_first:
-            high_logits = F.interpolate(self.high_classifier(gated), size=size,
-                                        mode="bilinear", align_corners=False)
+            native_logits = self.high_classifier(gated)
+            high_logits = F.interpolate(native_logits, size=size, mode="bilinear", align_corners=False)
         else:
             upsampled = F.interpolate(gated, size=size, mode="bilinear", align_corners=False)
             high_logits = self.high_classifier(upsampled)
@@ -75,4 +76,10 @@ class LRASPPHead(nn.Module):
             summary = torch.cat((low.mean(dim=1, keepdim=True), low.amax(dim=1, keepdim=True)), dim=1)
             # 零初始化时乘数恰为 1；训练可在每个位置增强或抑制细节特征。
             low = low * (2 * self.spatial_attention(summary).sigmoid())
-        return self.low_classifier(low) + high_logits
+        logits = self.low_classifier(low) + high_logits
+        if return_aux:
+            # 默认复用高路分类结果。仅在先插值后分类的对照模式下补算 stride-16 分数。
+            if native_logits is None:
+                native_logits = self.high_classifier(gated)
+            return logits, native_logits
+        return logits

@@ -27,7 +27,7 @@ class Segmentor(nn.Module):
             raise ValueError("detail_source must be fusion1 or fusion3")
         self.detail_source = detail_source
 
-    def forward(self, x: Tensor) -> Tensor:
+    def forward(self, x: Tensor, *, return_aux: bool = False) -> Tensor | tuple[Tensor, Tensor]:
         frozen = not any(
             parameter.requires_grad
             for parameter in self.backbone.parameters()
@@ -38,6 +38,8 @@ class Segmentor(nn.Module):
         with torch.no_grad() if frozen else nullcontext():
             f1, _, f3, _ = self.backbone(x)
         detail = f3 if self.detail_source == "fusion3" else f1
+        if return_aux:
+            return self.decode_head((detail, f3), return_aux=True)
         return self.decode_head((detail, f3))
 
 

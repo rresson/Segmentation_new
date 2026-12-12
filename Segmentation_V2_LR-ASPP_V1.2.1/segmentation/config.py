@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import math
 import re
 from typing import Literal
 
@@ -87,6 +88,7 @@ class Config:
     detail_source: Literal["fusion1", "fusion3"] | None = None
     spatial_attention: bool | None = None
     high_classifier_first: bool | None = None
+    aux_loss_weight: float | None = None  # 新训练默认 0.1，续训继承保存值。
 
     def __post_init__(self):
         if not self.resume:
@@ -120,6 +122,13 @@ def prepare_config(config: Config, *, training_defaults: dict = SINGLE_STAGE_DEF
         raise ValueError("detail_source must be fusion1 or fusion3")
     if type(cfg.spatial_attention) is not bool or type(cfg.high_classifier_first) is not bool:
         raise ValueError("spatial_attention and high_classifier_first must be booleans")
+    weight = cfg.aux_loss_weight
+    if weight is None:
+        # 旧 V1.2.1 断点只使用主预测交叉熵。
+        weight = training_defaults.get("aux_loss_weight", 0.0) if cfg.resume else 0.1
+    if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or weight < 0:
+        raise ValueError("aux_loss_weight must be a finite nonnegative number")
+    cfg.aux_loss_weight = float(weight)
 
     if cfg.run_name and re.fullmatch(r"run[1-9][0-9]*", cfg.run_name) is None:
         raise ValueError("run_name must be empty or run followed by a positive integer")
