@@ -261,7 +261,6 @@ def check_resume_config(
         "learning_rate",
         "weight_decay",
         "min_lr",
-        "aux_loss_weight",
         "backbone_name",
         "head_name",
         "head_width",
@@ -274,7 +273,6 @@ def check_resume_config(
     )
 
     legacy_defaults = {
-        "aux_loss_weight": 0.0,
         "early_stopping_patience": 0,
         "backbone_name": "demo",
         "head_name": "fpn",
