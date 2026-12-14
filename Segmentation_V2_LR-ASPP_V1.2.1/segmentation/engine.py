@@ -43,10 +43,20 @@ def train_one_epoch(
         with torch.autocast(
             device_type=device.type, enabled=cfg.amp and device.type == "cuda"
         ):
-            logits = resize_logits(model(images), labels, cfg.num_classes)
+            aux_logits = None
+            if cfg.aux_loss_weight > 0:
+                output, aux_logits = model(images, return_aux=True)
+            else:
+                output = model(images)
+            logits = resize_logits(output, labels, cfg.num_classes)
             loss = functional.cross_entropy(
                 logits, labels, ignore_index=cfg.ignore_index
             )
+            if aux_logits is not None:
+                aux_logits = resize_logits(aux_logits, labels, cfg.num_classes)
+                loss = loss + cfg.aux_loss_weight * functional.cross_entropy(
+                    aux_logits, labels, ignore_index=cfg.ignore_index
+                )
         if not torch.isfinite(loss):
             raise FloatingPointError("训练 loss 为 NaN/Inf，请检查输入或学习率。")
         scaler.scale(loss).backward()

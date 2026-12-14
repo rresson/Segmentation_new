@@ -93,10 +93,10 @@ def test_v2_backbone_can_transfer_but_its_full_head_cannot(tmp_path):
         load_backbone(target, replace(cfg, backbone_checkpoint='', model_checkpoint=str(complete)))
 
 @pytest.mark.parametrize('flags,parameters,macs', [
-    ([], 1_007_652, 453_241_344),
+    ([], 1_011_898, 454_289_920),
     (['--detail-source', 'fusion3', '--no-spatial-attention', '--no-high-classifier-first'],
-     1_007_634, 472_576_512),
-    (['--seaformer-attention', 'multiscale', '--no-learnable-squeeze'], 1_197_504, 502_516_224),
+     1_011_880, 473_625_088),
+    (['--seaformer-attention', 'multiscale', '--no-learnable-squeeze'], 1_201_750, 503_564_800),
 ])
 def test_profile_cli_selects_new_and_previous_backbone_settings(tmp_path, flags, parameters, macs):
     import json
@@ -116,7 +116,7 @@ def test_profile_cli_selects_new_and_previous_backbone_settings(tmp_path, flags,
     assert report['high_classifier_first'] == ('--no-high-classifier-first' not in flags)
 
 
-def test_original_full_checkpoint_migrates_bias_and_preserves_original_taps(tmp_path):
+def test_original_full_checkpoint_preserves_biases_and_original_taps(tmp_path):
     old_config, old_models, _ = reference_modules('Segmentation_LR-ASPP', '_original_lr_aspp')
     old_cfg = old_config.Config(stem_pretrained=False)
     old = old_models.build_model(old_cfg).eval()
@@ -129,9 +129,9 @@ def test_original_full_checkpoint_migrates_bias_and_preserves_original_taps(tmp_
     cfg = Config(model_checkpoint=str(path))
     current = build_model(cfg).eval()
     load_backbone(current, cfg)
-    assert current.decode_head.high_classifier.bias is None
+    torch.testing.assert_close(current.decode_head.high_classifier.bias, old.decode_head.high_classifier.bias)
     torch.testing.assert_close(current.decode_head.low_classifier.bias,
-                               old.decode_head.low_classifier.bias + old.decode_head.high_classifier.bias)
+                               old.decode_head.low_classifier.bias)
     assert torch.count_nonzero(current.decode_head.spatial_attention.weight) == 0
     with torch.no_grad():
         for height, width in [(64, 64), (65, 97)]:

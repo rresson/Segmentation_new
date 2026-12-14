@@ -119,15 +119,17 @@ def validate_metadata(checkpoint, cfg, *, full_model=False):
                 raise ValueError(f"Full checkpoint {key} differs from current model: "
                                  f"checkpoint={metadata[key]}, selected={getattr(cfg, key)}")
         head = metadata.get("head_name")
-        if head not in (None, "lr_aspp", cfg.head_name) or "head_variant" in checkpoint:
+        if head not in (None, "lr_aspp", "lr_aspp_v1_2_1", cfg.head_name) or "head_variant" in checkpoint:
             # The OS4 and bilateral releases record head_variant even when head_name is lr_aspp.
             raise ValueError(f"Unsupported full checkpoint head: {checkpoint.get('head_variant', head)}")
         if head is not None and metadata.get("head_refine_channels", 0) != cfg.head_refine_channels:
             raise ValueError("Full checkpoint head_refine_channels differs from current model")
-        if head == cfg.head_name:
+        if head in ("lr_aspp_v1_2_1", cfg.head_name):
             for key in ("detail_source", "spatial_attention", "high_classifier_first"):
                 if metadata.get(key) != getattr(cfg, key):
                     raise ValueError(f"Full checkpoint {key} differs from current model")
+        if head == cfg.head_name and metadata.get("semantic_guidance") != cfg.semantic_guidance:
+            raise ValueError("Full checkpoint semantic_guidance differs from current model")
 
 
 def load_full_model(model, checkpoint, cfg):
@@ -137,19 +139,32 @@ def load_full_model(model, checkpoint, cfg):
     high_bias = "decode_head.high_classifier.bias"
     low_bias = "decode_head.low_classifier.bias"
     gate_weight = "decode_head.spatial_attention.weight"
-    if head == "lr_aspp" or (head is None and high_bias in state):
-        # Both original per-class biases were added to the same final logit.
-        # Check exact shapes before summing to avoid accepting broadcastable corrupt tensors.
+    guide_weight = "decode_head.semantic_guidance.weight"
+    original = head == "lr_aspp" or (head is None and high_bias in state
+                                      and gate_weight not in state and guide_weight not in state)
+    previous = head == "lr_aspp_v1_2_1" or (head is None and high_bias not in state
+                                           and guide_weight not in state)
+    if original or previous:
+        # Only known legacy additions are initialized; all existing tensors remain strict.
         target = model.decode_head.low_classifier
-        for key, shape in ((high_bias, target.bias.shape), (low_bias, target.bias.shape),
-                           ("decode_head.low_classifier.weight", target.weight.shape)):
+        required = [(low_bias, target.bias.shape),
+                    ("decode_head.low_classifier.weight", target.weight.shape)]
+        if original:
+            required.append((high_bias, target.bias.shape))
+        for key, shape in required:
             if key not in state or state[key].shape != shape:
-                raise ValueError(f"Incompatible original LR-ASPP full checkpoint: {key}")
-        if gate_weight in state:
-            raise ValueError("Unexpected spatial attention in original LR-ASPP checkpoint")
-        state[low_bias] = state[low_bias] + state.pop(high_bias)
-        if cfg.spatial_attention:
+                raise ValueError(f"Incompatible legacy LR-ASPP full checkpoint: {key}")
+        if guide_weight in state or (original and gate_weight in state):
+            raise ValueError("Unexpected attention in legacy LR-ASPP checkpoint")
+        if previous:
+            if high_bias in state:
+                raise ValueError("Unexpected high classifier bias in V1.2.1 checkpoint")
+            # V1.2.1 already merged both biases into low_bias. Preserve it exactly.
+            state[high_bias] = torch.zeros_like(model.decode_head.high_classifier.bias)
+        if original and cfg.spatial_attention:
             state[gate_weight] = torch.zeros_like(model.decode_head.spatial_attention.weight)
+        if cfg.semantic_guidance:
+            state[guide_weight] = torch.zeros_like(model.decode_head.semantic_guidance.weight)
     model.load_state_dict(state, strict=True)
 
 
@@ -236,7 +251,7 @@ def check_resume_config(
     previous = checkpoint["config"]
     if previous.get("head_name") != cfg.head_name or "head_variant" in checkpoint:
         raise ValueError("从原版 LR-ASPP 微调请用 pipeline 选项 3 (--choice 3 --checkpoint PATH)。"
-                         " --resume 需要 V1.2.1 训练断点。")
+                         " --resume 需要 V1.2.1 guided 训练断点。")
     if checkpoint["trainable_names"] != trainable_names:
         raise ValueError(
             "The training parameter range changed. "
@@ -268,6 +283,8 @@ def check_resume_config(
         "detail_source",
         "spatial_attention",
         "high_classifier_first",
+        "semantic_guidance",
+        "aux_loss_weight",
         "max_train_samples",
         "max_val_samples",
     )

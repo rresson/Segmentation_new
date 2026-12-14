@@ -14,6 +14,8 @@ def add_head_arguments(parser):
                         help="在浅路分类前应用空间注意力（默认开启）")
     parser.add_argument("--high-classifier-first", action=argparse.BooleanOptionalAction, default=None,
                         help="在 stride-16 分辨率先做高路分类，再上采样（默认开启）")
+    parser.add_argument("--semantic-guidance", action=argparse.BooleanOptionalAction, default=None,
+                        help="用高路语义生成浅路逐通道空间门控（默认开启）")
 
 
 def add_config_arguments(parser, *, single_stage=True):
@@ -36,6 +38,8 @@ def add_config_arguments(parser, *, single_stage=True):
         parser.add_argument(f"--{name}", type=int)
     parser.add_argument("--head-width", type=int)
     parser.add_argument("--head-refine-channels", type=int, help="高层残差块的扩展通道，0 关闭此块")
+    parser.add_argument("--aux-loss-weight", type=float,
+                        help="高路辅助 CE 系数，默认 0.1；设为 0 关闭")
     add_head_arguments(parser)
     parser.add_argument("--head-branches", choices=(2,), type=int,
                         help="兼容已有 LR-ASPP 命令，分割头使用高低两路")

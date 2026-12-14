@@ -262,6 +262,7 @@ def profile_model(
         "head_input_shapes": head_input_shapes,
         "detail_source": model.detail_source,
         "spatial_attention": model.decode_head.spatial_attention is not None,
+        "semantic_guidance": model.decode_head.semantic_guidance is not None,
         "high_classifier_first": model.decode_head.high_classifier_first,
         "components": parts,
         **parts["total"],

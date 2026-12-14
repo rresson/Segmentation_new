@@ -38,12 +38,12 @@ def test_figure_10_gate_and_logit_fusion(feature_hw, gate_hw):
 
 def test_default_and_legacy_head_budgets():
     head = LRASPPHead(64, 150)
-    assert sum(p.numel() for p in head.parameters() if p.requires_grad) == 249_792
+    assert sum(p.numel() for p in head.parameters() if p.requires_grad) == 254_038
     assert head.refine[3].groups == head.refine[3].in_channels == 552
     old = LRASPPHead(64, 150, width=128, refine_channels=0)
     assert old.refine is None
-    assert sum(p.numel() for p in old.parameters()) == 45_608
-    with pytest.raises(ValueError, match="exceeding 250,000"):
+    assert sum(p.numel() for p in old.parameters()) == 49_854
+    with pytest.raises(ValueError, match="exceeding 255,000"):
         LRASPPHead(64, 150, width=168, refine_channels=560)
 
 
