@@ -69,8 +69,9 @@ class Config:
 
     # None 继承入口或续训 checkpoint 的预算，显式值优先。
     epochs: int | None = None
-    batch_size: int = 4
-    num_workers: int = 0
+    # 命令行续训时，省略的两项暂设为 None，由训练器读取已保存的值。
+    batch_size: int | None = 8
+    num_workers: int | None = 2
 
     learning_rate: float = 1e-3
     weight_decay: float = 1e-2

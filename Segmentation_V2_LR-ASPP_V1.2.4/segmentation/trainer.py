@@ -6,11 +6,10 @@ import csv
 import json
 import math
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader
 
 from profile_model import profile_training
 
@@ -21,7 +20,7 @@ from .checkpoints import (
     load_backbone,
 )
 from .config import Config, SINGLE_STAGE_DEFAULTS, prepare_config
-from .dataset import ADE20KDataset
+from .dataset import ADE20KDataset, build_loaders
 from .engine import train_one_epoch, validate
 from .freezing import (
     check_frozen_backbone,
@@ -32,7 +31,7 @@ from .freezing import (
 )
 from .models import build_model
 from .run_paths import prepare_output_dir
-from .utils import resolve_path, seed_everything, seed_worker
+from .utils import resolve_path, seed_everything
 
 
 def run_experiment(config: Config) -> dict:
@@ -40,6 +39,13 @@ def run_experiment(config: Config) -> dict:
     training_defaults = SINGLE_STAGE_DEFAULTS
     if config.resume:
         checkpoint = torch.load(resolve_path(config.resume), map_location="cpu", weights_only=True)
+        # CLI 未显式传入时沿用原训练设置，显式冲突仍由 check_resume_config 拦截。
+        saved = checkpoint.get("config", {})
+        config = replace(
+            config,
+            batch_size=saved.get("batch_size", 8) if config.batch_size is None else config.batch_size,
+            num_workers=saved.get("num_workers", 2) if config.num_workers is None else config.num_workers,
+        )
         # 缺少样本上限字段的早期 checkpoint 使用全量数据。
         training_defaults = {"max_train_samples": 0, "max_val_samples": 0, **checkpoint.get("config", {})}
     cfg = prepare_config(config, training_defaults=training_defaults)
@@ -133,23 +139,8 @@ def run_experiment(config: Config) -> dict:
         )
 
     train_generator = torch.Generator().manual_seed(cfg.seed) if seeded_train_loader else None
-    train_loader = DataLoader(
-        train_set,
-        batch_size=cfg.batch_size,
-        shuffle=True,
-        generator=train_generator,
-        num_workers=cfg.num_workers,
-        pin_memory=device.type == "cuda",
-        worker_init_fn=seed_worker,
-    )
-
-    # 验证标签保持原图尺寸，因此每批一张。
-    val_loader = DataLoader(
-        val_set,
-        batch_size=1,
-        shuffle=False,
-        num_workers=cfg.num_workers,
-        pin_memory=device.type == "cuda",
+    train_loader, val_loader = build_loaders(
+        train_set, val_set, cfg, device, train_generator,
     )
 
     frozen_reference = snapshot_frozen_backbone(model)
@@ -198,6 +189,8 @@ def run_experiment(config: Config) -> dict:
         f"CNN={cfg.backbone_name} | "
         f"head={cfg.head_name} | "
         f"device={device} | seed={cfg.seed} | "
+        f"batch_size={cfg.batch_size} | workers={cfg.num_workers} | "
+        f"persistent_workers={train_loader.persistent_workers} | threads={torch.get_num_threads()} | "
         f"aux_loss_weight={cfg.aux_loss_weight:g} | "
         f"cosine_lr={cfg.learning_rate:g} -> {cfg.min_lr:g}\n"
         f"train={len(train_set)} | "

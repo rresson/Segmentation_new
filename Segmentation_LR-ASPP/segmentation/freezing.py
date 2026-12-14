@@ -50,37 +50,46 @@ def set_training_mode(model: nn.Module, prefixes: tuple[str, ...]) -> None:
             module.eval()
 
 
-def snapshot_frozen_backbone(model: nn.Module) -> dict[str, Tensor] | None:
-    """全部冻结时记录参数和 BN buffers；部分微调时不对整个 CNN 做不变性检查。"""
-    if any(parameter.requires_grad for parameter in model.backbone.parameters()):
+def _snapshot_frozen(module: nn.Module) -> dict[str, Tensor] | None:
+    """只有整个模块冻结时才保存快照，参数和 BN 缓冲区保留在原设备。"""
+    if any(parameter.requires_grad for parameter in module.parameters()):
         return None
-    return {
-        name: value.detach().cpu().clone()
-        for name, value in model.backbone.state_dict().items()
-    }
+    return {name: value.detach().clone() for name, value in module.state_dict().items()}
+
+
+def _check_frozen(
+    module: nn.Module, reference: dict[str, Tensor] | None, prefix: str
+) -> None:
+    if reference is None:
+        return
+    state = module.state_dict()
+    if not state:
+        return
+    # 先核对形状，避免逐元素比较时因广播而误判。每个张量只保留一个布尔值。
+    checks = []
+    for name, value in state.items():
+        if name not in reference or value.shape != reference[name].shape:
+            raise RuntimeError(f"冻结检查失败：{prefix}.{name} 发生改变。")
+        checks.append(value.eq(reference[name]).all())
+    # 整个冻结模块只同步一次，避免逐个权重和 BN 缓冲区传到 CPU。
+    for name, unchanged in zip(state, torch.stack(checks).tolist()):
+        if not unchanged:
+            raise RuntimeError(f"冻结检查失败：{prefix}.{name} 发生改变。")
+
+
+def snapshot_frozen_backbone(model: nn.Module) -> dict[str, Tensor] | None:
+    return _snapshot_frozen(model.backbone)
 
 
 def check_frozen_backbone(
     model: nn.Module, reference: dict[str, Tensor] | None
 ) -> None:
-    if reference is None:
-        return
-    for name, value in model.backbone.state_dict().items():
-        if not torch.equal(value.detach().cpu(), reference[name]):
-            raise RuntimeError(f"冻结检查失败：backbone.{name} 发生改变。")
+    _check_frozen(model.backbone, reference, "backbone")
 
 
 def snapshot_frozen_head(model: nn.Module) -> dict[str, Tensor] | None:
-    """backbone-only 训练时保存整个 head 的参数和 BN buffers。"""
-    if any(parameter.requires_grad for parameter in model.decode_head.parameters()):
-        return None
-    return {name: value.detach().cpu().clone()
-            for name, value in model.decode_head.state_dict().items()}
+    return _snapshot_frozen(model.decode_head)
 
 
 def check_frozen_head(model: nn.Module, reference: dict[str, Tensor] | None) -> None:
-    if reference is None:
-        return
-    for name, value in model.decode_head.state_dict().items():
-        if not torch.equal(value.detach().cpu(), reference[name]):
-            raise RuntimeError(f"冻结检查失败：decode_head.{name} 发生改变。")
+    _check_frozen(model.decode_head, reference, "decode_head")

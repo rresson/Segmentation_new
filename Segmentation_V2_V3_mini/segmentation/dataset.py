@@ -8,7 +8,8 @@ import numpy as np
 from PIL import Image, ImageOps
 import torch
 from torch import Tensor
-from torch.utils.data import Dataset
+from torch.utils.data import DataLoader, Dataset, RandomSampler, get_worker_info
+from .utils import seed_worker
 from .config import Config
 
 
@@ -25,9 +26,41 @@ def encode_mask(raw: np.ndarray, cfg: Config) -> np.ndarray:
     return label
 
 
+class EpochRandomSampler(RandomSampler):
+    """每轮把增强种子与样本索引一起发送给常驻 worker。"""
+
+    def __iter__(self):
+        # 与每轮新建迭代器的 DataLoader 一样，先抽 worker 基础种子，再打乱。
+        # 训练 loader 另用自己的 generator 启动进程，首轮和断点续训不会多抽一次。
+        base_seed = int(torch.empty((), dtype=torch.int64).random_(generator=self.generator))
+        for index in super().__iter__():
+            yield index, base_seed
+
+
+def build_loaders(train_set, val_set, cfg, device, train_generator):
+    """保留原图验证和整轮打乱顺序，workers=0 时回退到单进程。"""
+    persistent = cfg.num_workers > 0
+    common = dict(num_workers=cfg.num_workers, persistent_workers=persistent,
+                  pin_memory=device.type == "cuda")
+    sampler = (EpochRandomSampler(train_set, generator=train_generator)
+               if persistent else None)
+    train_loader = DataLoader(
+        train_set, batch_size=cfg.batch_size, sampler=sampler, shuffle=sampler is None,
+        generator=torch.Generator().manual_seed(cfg.seed) if persistent else train_generator,
+        worker_init_fn=seed_worker, **common,
+    )
+    # 验证标签保留原图尺寸，不同样本无法直接堆叠。
+    val_loader = DataLoader(
+        val_set, batch_size=1, shuffle=False,
+        generator=torch.Generator().manual_seed(cfg.seed), **common,
+    )
+    return train_loader, val_loader
+
+
 class ADE20KDataset(Dataset[tuple[Tensor, Tensor]]):
     def __init__(self, cfg: Config, split: str) -> None:
         self.cfg = cfg
+        self._worker_seed = None
         if split not in ("training", "validation"):
             raise ValueError(split)
         self.training = split == "training"
@@ -53,7 +86,15 @@ class ADE20KDataset(Dataset[tuple[Tensor, Tensor]]):
     def __len__(self) -> int:
         return len(self.images)
 
-    def __getitem__(self, index: int) -> tuple[Tensor, Tensor]:
+    def __getitem__(self, index: int | tuple[int, int]) -> tuple[Tensor, Tensor]:
+        if isinstance(index, tuple):
+            index, base_seed = index
+            worker = get_worker_info()
+            # 单进程预览由 profile_training 保存和恢复主进程的 RNG。
+            if worker is not None and self._worker_seed != base_seed:
+                self._worker_seed = base_seed
+                torch.random.default_generator.manual_seed(base_seed + worker.id)
+                seed_worker(worker.id)
         cfg = self.cfg
         with Image.open(self.images[index]) as src:
             image = src.convert("RGB")

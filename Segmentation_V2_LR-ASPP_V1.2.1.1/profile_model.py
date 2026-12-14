@@ -28,7 +28,7 @@ if __name__ == "__main__":
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import IterableDataset
+from torch.utils.data import DataLoader, IterableDataset
 from segmentation.models.seaformer_attention import SeaAttention as OriginalAttention
 from segmentation.models.seaformer_attention_multiscale import SeaAttention as MultiScaleAttention
 from segmentation.models.seaformer_attention_lepe import SeaAttention as LePEAttention
@@ -323,17 +323,20 @@ def profile_training(
     output_dir=None,
 ) -> dict:
     """从真实训练 DataLoader 取一个 batch，统计、打印并可选保存。"""
-    if (
-        isinstance(train_loader.dataset, IterableDataset)
-        or train_loader.persistent_workers
-    ):
-        raise ValueError(
-            "Pre-training statistical requires map-style dataset "
-            "and persistent_workers=False"
-        )
+    if isinstance(train_loader.dataset, IterableDataset):
+        raise ValueError("Pre-training statistics require a map-style dataset")
 
     with preserve_rng(train_loader):
-        iterator = iter(train_loader)
+        # 只在主进程取一个真实批次，不启动、重置或预取正式训练的 worker。
+        # 共享采样器和 collate_fn，退出 preserve_rng 时还原采样器的随机状态。
+        preview = DataLoader(
+            train_loader.dataset,
+            batch_sampler=train_loader.batch_sampler,
+            collate_fn=train_loader.collate_fn,
+            generator=train_loader.generator,
+            num_workers=0,
+        )
+        iterator = iter(preview)
 
         try:
             try:
@@ -364,6 +367,7 @@ def profile_training(
         images = images.to(
             device=parameter.device,
             dtype=parameter.dtype,
+            non_blocking=parameter.is_cuda,
         )
 
         report = profile_model(model, images)
@@ -436,7 +440,7 @@ def main() -> None:
     if size < 32 or args.batch_size < 1:
         parser.error("size must be >=32 and batch-size >=1")
 
-    torch.set_num_threads(2)
+    torch.set_num_threads(1)
 
     # 结构统计不需要加载 checkpoint。
     # 由 prepare_config 应用 pretrain/head/custom 模式设置。

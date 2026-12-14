@@ -31,7 +31,9 @@ def add_config_arguments(parser, *, single_stage=True):
         paths += ("output-dir", "run-name", "backbone-checkpoint", "model-checkpoint", "resume")
     for name in paths:
         parser.add_argument(f"--{name}")
-    for name in ("epochs", "batch-size", "num-workers", "crop-size", "val-short-side",
+    parser.add_argument("--batch-size", type=int, help="训练批大小，默认 8，显存充足时可尝试 16")
+    parser.add_argument("--num-workers", type=int, help="每个数据加载器的工作进程数，默认 2，设为 0 关闭多进程")
+    for name in ("epochs", "crop-size", "val-short-side",
                  "val-max-side", "max-train-samples", "max-val-samples"):
         parser.add_argument(f"--{name}", type=int)
     parser.add_argument("--head-width", type=int)
@@ -62,7 +64,11 @@ def main(argv=None, *, pipeline_only=False):
         args["trainable_prefixes"] = split_layer_names(" ".join(args["trainable_prefixes"]))
     pipeline_args = {key: args.pop(key) for key in
                      ("choice", "checkpoint", "pretrain_epochs", "head_epochs")}
-    cfg = replace(Config(), **{key: value for key, value in args.items() if value is not None})
+    overrides = {key: value for key, value in args.items() if value is not None}
+    if args.get("resume"):
+        # 保留省略值，避免新实验的默认值覆盖旧断点设置。
+        overrides.update(batch_size=args["batch_size"], num_workers=args["num_workers"])
+    cfg = replace(Config(), **overrides)
     single_stage = not pipeline_only and (args.get("mode") is not None or bool(args.get("resume")))
     if single_stage:
         if any(value is not None for value in pipeline_args.values()):

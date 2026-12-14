@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
@@ -34,11 +36,14 @@ def train_one_epoch(
 ) -> float:
     set_training_mode(model, cfg.trainable_prefixes)
     loss_sum, pixel_count = 0.0, 0
+    non_blocking = device.type == "cuda"
     for images, labels in loader:
-        images, labels = images.to(device), labels.to(device)
-        count = int((labels != cfg.ignore_index).sum())
+        # DataLoader 的标签还在 CPU，先统计有效像素，避免为这个判断等待 GPU。
+        count = int(torch.count_nonzero(labels != cfg.ignore_index))
         if count == 0:  # 全忽略裁剪不可计算 mean CE，否则会产生 NaN。
             continue
+        images = images.to(device, non_blocking=non_blocking)
+        labels = labels.to(device, non_blocking=non_blocking)
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(
             device_type=device.type, enabled=cfg.amp and device.type == "cuda"
@@ -56,12 +61,14 @@ def train_one_epoch(
                 aux_logits = resize_logits(aux_logits, labels, cfg.num_classes)
                 aux_loss = functional.cross_entropy(aux_logits, labels, ignore_index=cfg.ignore_index)
                 loss = loss + cfg.aux_loss_weight * aux_loss
-        if not torch.isfinite(loss):
+        # 更新前只取一次标量，同时用于非有限值保护和按有效像素加权的日志。
+        loss_value = loss.detach().item()
+        if not math.isfinite(loss_value):
             raise FloatingPointError("训练 loss 为 NaN/Inf，请检查输入或学习率。")
         scaler.scale(loss).backward()
         scaler.step(optimizer)
         scaler.update()
-        loss_sum += loss.detach().item() * count
+        loss_sum += loss_value * count
         pixel_count += count
     if pixel_count == 0:
         raise ValueError("本 epoch 无有效训练像素。")
@@ -77,15 +84,20 @@ def validate(
 ) -> tuple[float, float]:
     model.eval()
     metric = SegmentationMetrics(cfg.num_classes, cfg.ignore_index, device)
+    non_blocking = device.type == "cuda"
+    all_finite = torch.ones((), dtype=torch.bool, device=device)
     for images, labels in loader:
-        images, labels = images.to(device), labels.to(device)
+        images = images.to(device, non_blocking=non_blocking)
+        labels = labels.to(device, non_blocking=non_blocking)
         with torch.autocast(
             device_type=device.type, enabled=cfg.amp and device.type == "cuda"
         ):
             output = model(images)
         # 验证标签保持原图尺寸；上采样 logits 到标签尺寸再计算指标。
         logits = resize_logits(output.float(), labels, cfg.num_classes)
-        if not torch.isfinite(logits).all():
-            raise FloatingPointError("验证 logits 包含 NaN/Inf。")
+        # 验证不更新权重，整个验证集结束后再读回检查结果。
+        all_finite.logical_and_(torch.isfinite(logits).all())
         metric.update(logits.argmax(1), labels)
+    if not all_finite:
+        raise FloatingPointError("验证 logits 包含 NaN/Inf。")
     return metric.compute()

@@ -17,14 +17,14 @@ class SegmentationMetrics:
     def update(self, prediction: Tensor, target: Tensor) -> None:
         # 行是真值、列是预测；忽略像素既不计入分子，也不计入分母。
         valid = target != self.ignore
-        target, prediction = target[valid], prediction[valid]
-        index = target * self.n + prediction
-        self.matrix += torch.bincount(index, minlength=self.n**2).reshape(
-            self.n, self.n
-        )
+        # 固定大小的累加避免 CUDA 布尔索引和 bincount 推断输出尺寸时的同步。
+        # 忽略位置使用合法下标 0，增量为 0。
+        index = torch.where(valid, target.long() * self.n + prediction, 0)
+        self.matrix.view(-1).scatter_add_(0, index.flatten(), valid.long().flatten())
 
     def compute(self) -> tuple[float, float]:
-        matrix = self.matrix.double()
+        # 所有批次累计完成后只传回一次混淆矩阵。
+        matrix = self.matrix.cpu().double()
         if matrix.sum() == 0:
             raise ValueError("验证集没有有效标注像素。")
         intersection = matrix.diag()
