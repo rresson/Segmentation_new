@@ -39,7 +39,7 @@ class Config:
     allow_random_backbone: bool = True
 
     backbone_name: Literal["seaformer"] = "seaformer"
-    head_name: Literal["lr_aspp_v1_2_1_guided"] = "lr_aspp_v1_2_1_guided"
+    head_name: Literal["lr_aspp_s4_f1_f2"] = "lr_aspp_s4_f1_f2"
 
     stem_pretrained: bool = True
     seaformer_attention: Literal["original", "multiscale", "lepe"] = "original"
@@ -86,7 +86,7 @@ class Config:
     seed: int = 42
     device: str = "auto"
     early_stopping_patience: int | None = None
-    head_refine_channels: int | None = 552  # 0 可恢复原版 LR-ASPP 计算路径
+    head_refine_channels: int | None = 552  # 0 关闭高路残差细化
     detail_source: Literal["fusion1", "fusion3"] | None = None
     spatial_attention: bool | None = None
     high_classifier_first: bool | None = None
@@ -138,8 +138,8 @@ def prepare_config(config: Config, *, training_defaults: dict = SINGLE_STAGE_DEF
     if cfg.backbone_checkpoint and cfg.model_checkpoint:
         raise ValueError("Choose backbone_checkpoint OR model_checkpoint")
 
-    if cfg.backbone_name != "seaformer" or cfg.head_name != "lr_aspp_v1_2_1_guided":
-        raise ValueError("This project supports only seaformer + lr_aspp_v1_2_1_guided")
+    if cfg.backbone_name != "seaformer" or cfg.head_name != "lr_aspp_s4_f1_f2":
+        raise ValueError("This project supports only seaformer + lr_aspp_s4_f1_f2")
 
     if cfg.mode not in ("pretrain", "head", "custom"):
         raise ValueError(

@@ -93,10 +93,10 @@ def test_v2_backbone_can_transfer_but_its_full_head_cannot(tmp_path):
         load_backbone(target, replace(cfg, backbone_checkpoint='', model_checkpoint=str(complete)))
 
 @pytest.mark.parametrize('flags,parameters,macs', [
-    ([], 1_011_898, 454_289_920),
+    ([], 1_006_410, 461_695_488),
     (['--detail-source', 'fusion3', '--no-spatial-attention', '--no-high-classifier-first'],
-     1_011_880, 473_625_088),
-    (['--seaformer-attention', 'multiscale', '--no-learnable-squeeze'], 1_201_750, 503_564_800),
+     1_006_392, 558_445_056),
+    (['--seaformer-attention', 'multiscale', '--no-learnable-squeeze'], 1_196_262, 510_970_368),
 ])
 def test_profile_cli_selects_new_and_previous_backbone_settings(tmp_path, flags, parameters, macs):
     import json
@@ -116,29 +116,24 @@ def test_profile_cli_selects_new_and_previous_backbone_settings(tmp_path, flags,
     assert report['high_classifier_first'] == ('--no-high-classifier-first' not in flags)
 
 
-def test_original_full_checkpoint_preserves_biases_and_original_taps(tmp_path):
-    old_config, old_models, _ = reference_modules('Segmentation_LR-ASPP', '_original_lr_aspp')
+@pytest.mark.parametrize('project', [
+    'Segmentation_LR-ASPP', 'Segmentation_V2_LR-ASPP_V1.2',
+    'Segmentation_V2_LR-ASPP_V1.2.1', 'Segmentation_V2_LR-ASPP_V1.2.1.1',
+])
+def test_old_lr_aspp_can_initialize_only_the_backbone(tmp_path, project):
+    old_config, old_models, _ = reference_modules(project, '_legacy_' + project.replace('.', '_'))
     old_cfg = old_config.Config(stem_pretrained=False)
     old = old_models.build_model(old_cfg).eval()
-    with torch.no_grad():
-        old.decode_head.high_classifier.bias.copy_(torch.linspace(-1, 1, 150))
-        old.decode_head.low_classifier.bias.copy_(torch.linspace(0, 3, 150))
-    path = tmp_path / 'original.pth'
-    checkpoint = {'config': asdict(old_cfg), 'model': old.state_dict()}
-    torch.save(checkpoint, path)
-    cfg = Config(model_checkpoint=str(path))
-    current = build_model(cfg).eval()
-    load_backbone(current, cfg)
-    torch.testing.assert_close(current.decode_head.high_classifier.bias, old.decode_head.high_classifier.bias)
-    torch.testing.assert_close(current.decode_head.low_classifier.bias,
-                               old.decode_head.low_classifier.bias)
-    assert torch.count_nonzero(current.decode_head.spatial_attention.weight) == 0
-    with torch.no_grad():
-        for height, width in [(64, 64), (65, 97)]:
-            image = torch.randn(1, 3, height, width)
-            torch.testing.assert_close(current(image), old(image), rtol=1e-5, atol=1e-6)
+    source = tmp_path / 'old.pth'
+    torch.save({'config': asdict(old_cfg), 'model': old.state_dict()}, source)
 
-    del checkpoint['model']['decode_head.project.0.weight']
-    torch.save(checkpoint, path)
-    with pytest.raises((ValueError, RuntimeError)):
-        load_backbone(current, cfg)
+    cfg = Config(stem_pretrained=False, backbone_checkpoint=str(source))
+    current = build_model(cfg)
+    before = {k: v.clone() for k, v in current.decode_head.state_dict().items()}
+    load_backbone(current, cfg)
+    for key, value in old.backbone.state_dict().items():
+        torch.testing.assert_close(current.backbone.state_dict()[key], value, rtol=0, atol=0)
+    for key, value in before.items():
+        torch.testing.assert_close(current.decode_head.state_dict()[key], value, rtol=0, atol=0)
+    with pytest.raises(ValueError, match='选项 2'):
+        load_backbone(current, replace(cfg, backbone_checkpoint='', model_checkpoint=str(source)))

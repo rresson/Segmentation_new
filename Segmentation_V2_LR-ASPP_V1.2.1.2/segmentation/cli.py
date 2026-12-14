@@ -9,13 +9,13 @@ from .config import HEAD_DEFAULTS
 
 def add_head_arguments(parser):
     parser.add_argument("--detail-source", choices=("fusion1", "fusion3"),
-                        help="浅路特征来源（默认 fusion1）；高路始终使用 fusion3")
+                        help="空间注意力残差输入（默认 fusion1）；S4、F2 和高路 F3 固定")
     parser.add_argument("--spatial-attention", action=argparse.BooleanOptionalAction, default=None,
-                        help="在浅路分类前应用空间注意力（默认开启）")
+                        help="投影前对 F1 残差分支应用空间注意力（默认开启）")
     parser.add_argument("--high-classifier-first", action=argparse.BooleanOptionalAction, default=None,
                         help="在 stride-16 分辨率先做高路分类，再上采样（默认开启）")
     parser.add_argument("--semantic-guidance", action=argparse.BooleanOptionalAction, default=None,
-                        help="用高路语义生成浅路逐通道空间门控（默认开启）")
+                        help="用池化后的 F3 生成 S4 的逐通道语义门控（默认开启）")
 
 
 def add_config_arguments(parser, *, single_stage=True):

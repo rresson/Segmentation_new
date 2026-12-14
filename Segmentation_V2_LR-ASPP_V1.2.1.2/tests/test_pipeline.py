@@ -179,7 +179,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     assert '请输入 head 路数' not in first.stdout and '请选择 [1/2/3]' in first.stdout
     for stage in ('pretrain', 'head1'):
         saved = json.loads((root / 'run1' / stage / 'config.json').read_text())
-        assert (saved['backbone_name'], saved['head_name']) == ('seaformer', 'lr_aspp_v1_2_1_guided')
+        assert (saved['backbone_name'], saved['head_name']) == ('seaformer', 'lr_aspp_s4_f1_f2')
     assert first.stdout.count('pre-training detection:') == 2
     source = root / 'run1/pretrain/backbone_best_miou.pth'
     second = subprocess.run(common, input=f'2\n"{source}"\n', text=True, capture_output=True,
@@ -190,7 +190,8 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     assert not (root / 'run2').exists()
     assert_frozen_backbone(source, root / 'run1/head2')
     second_profile = json.loads((root / 'run1/head2/model_profile.json').read_text())
-    assert len(second_profile['head_input_shapes']) == 2
+    assert second_profile['head_input_shapes'] == [[2, 24, 16, 16]] + [[2, 64, 8, 8]] * 3
+    assert second_profile['output_shape'] == [2, 150, 16, 16]
     assert second.stdout.count('pre-training detection:') == 1
 
     # 无层名的旧脚本仍训练 backbone；显式选择可以只训练一个子模块。
@@ -212,7 +213,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
         if not name.startswith(train_prefix + '.'):
             torch.testing.assert_close(value, trained['model'][name], rtol=0, atol=0)
     assert json.loads((custom / 'pipeline.json').read_text())['choice'] == 3
-    assert json.loads((custom / 'pipeline.json').read_text())['head_name'] == 'lr_aspp_v1_2_1_guided'
+    assert json.loads((custom / 'pipeline.json').read_text())['head_name'] == 'lr_aspp_s4_f1_f2'
     with pytest.raises(ValueError, match='head_width'):
         run_pipeline(replace(cfg, output_root=str(root), head_width=16), 3,
                      checkpoint=str(source.with_name('best_miou.pth')))

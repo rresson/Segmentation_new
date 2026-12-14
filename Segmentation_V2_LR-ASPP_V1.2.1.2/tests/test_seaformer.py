@@ -68,7 +68,7 @@ def test_network_odd_input_and_backprop(variant):
     configure_trainable(model, ("backbone", "decode_head"))
     x = torch.randn(2, 3, 65, 97)
     logits = model(x)
-    assert logits.shape == (2, 150, 9, 13)
+    assert logits.shape == (2, 150, 17, 25)
     logits.square().mean().backward()
     assert model.backbone.stem.backbone[0][0].weight.grad is not None
     assert model.decode_head.high_classifier.weight.grad is not None
@@ -161,7 +161,7 @@ def test_pretrain_head_and_actual_checkpoint_resume(tmp_path, capsys):
 
 
 def test_seaformer_head_selection():
-    assert prepare_config(Config(mode="pretrain")).head_name == "lr_aspp_v1_2_1_guided"
+    assert prepare_config(Config(mode="pretrain")).head_name == "lr_aspp_s4_f1_f2"
     for removed in ("simple", "fpn", "mobile_c3", "mobile_fpn"):
         with pytest.raises(ValueError, match=r"only seaformer \+ lr_aspp"):
             prepare_config(Config(mode="pretrain", head_name=removed))

@@ -55,9 +55,13 @@ def test_same_backbone_features_weights_and_cross_project_checkpoints(tmp_path, 
     with torch.no_grad():
         actual(x)
     hook.remove()
-    assert len(inputs[0]) == 2
-    torch.testing.assert_close(inputs[0][0], new[0], rtol=0, atol=0)
-    torch.testing.assert_close(inputs[0][1], new[2], rtol=0, atol=0)
+    assert len(inputs[0]) == 4
+    with torch.no_grad():
+        s4, p2, p3 = actual.backbone(x, return_pyramid=True)
+    for feature, expected in zip(inputs[0], (s4, new[0], new[1], new[2]), strict=True):
+        torch.testing.assert_close(feature, expected, rtol=0, atol=0)
+    torch.testing.assert_close(p2, new[1], rtol=0, atol=0)
+    torch.testing.assert_close(p3, new[2], rtol=0, atol=0)
     exported = tmp_path / 'v3.pth'
     export_backbone(actual, cfg, exported)
     reference_cfg.backbone_checkpoint = str(exported)

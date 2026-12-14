@@ -36,14 +36,14 @@ class Segmentor(nn.Module):
         # 全部冻结时关闭 backbone 的梯度记录。
         # 部分微调时保留完整梯度路径。
         with torch.no_grad() if frozen else nullcontext():
-            f1, _, f3, _ = self.backbone(x)
+            s4, f1, f2, f3 = self.backbone(x, return_s4_fusions=True)
         detail = f3 if self.detail_source == "fusion3" else f1
-        return self.decode_head((detail, f3), return_aux=return_aux)
+        return self.decode_head((s4, detail, f2, f3), return_aux=return_aux)
 
 
 def build_model(cfg: Config, *, initialize_stem: bool | None = None) -> Segmentor:
-    if cfg.backbone_name != "seaformer" or cfg.head_name != "lr_aspp_v1_2_1_guided":
-        raise ValueError("This project supports only seaformer + lr_aspp_v1_2_1_guided")
+    if cfg.backbone_name != "seaformer" or cfg.head_name != "lr_aspp_s4_f1_f2":
+        raise ValueError("This project supports only seaformer + lr_aspp_s4_f1_f2")
     if initialize_stem is None:
         initialize_stem = cfg.stem_pretrained and not (
             cfg.resume or cfg.backbone_checkpoint or cfg.model_checkpoint

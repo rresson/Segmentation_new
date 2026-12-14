@@ -52,7 +52,7 @@ python -u main.py --data-root /path/to/ADEChallengeData2016
 | [`Segmentation_V2_LR-ASPP_V1.2`](Segmentation_V2_LR-ASPP_V1.2/) | F1、F3 | 维持原版主预测路径，训练时另用高路原始分辨率的类别分数计算辅助损失 | 0.1 | 249,924 | 1,007,784 | 472.577 |
 | [`Segmentation_V2_LR-ASPP_V1.2.1`](Segmentation_V2_LR-ASPP_V1.2.1/) | F1、F3 | 浅路均值和最大值生成单通道空间注意力，高路先分类，两路分类偏置合并到浅路 | 无 | 249,792 | 1,007,652 | 453.241 |
 | [`Segmentation_V2_LR-ASPP_V1.2.1.1`](Segmentation_V2_LR-ASPP_V1.2.1.1/) | F1、F3 | 保留 V1.2.1 的参数结构，恢复高路辅助监督 | 0.1 | 249,792 | 1,007,652 | 453.241 |
-| [`Segmentation_V2_LR-ASPP_V1.2.1.2`](Segmentation_V2_LR-ASPP_V1.2.1.2/) | F1、F3 | Guided 版，H 的 64→64 引导分数上采样后加到浅路空间分数，再用 2×Sigmoid 门控，恢复高路独立分类偏置 | 0.1 | 254,038 | 1,011,898 | 454.290 |
+| [`Segmentation_V2_LR-ASPP_V1.2.1.2`](Segmentation_V2_LR-ASPP_V1.2.1.2/) | S4、F1、F2、F3 | H 生成 24 通道语义门控调制 S4。F1 经空间注意力后与 F2 分别投影至 24 通道，相加并上采样后加入 S4。高路先分类 | 0.1 | 248,550 | 1,006,410 | 461.695 |
 | [`Segmentation_V2_LR-ASPP_V1.2.2`](Segmentation_V2_LR-ASPP_V1.2.2/) | F1、F3 | 在 V1.2 高路增加 1×1、2×2、4×4 池化，三路分别做 64→128→168 投影，插值求和后残差注入原门控前 | 0.1 | 339,012 | 1,096,872 | 473.200 |
 | [`Segmentation_V2_LR-ASPP_V1.2.3`](Segmentation_V2_LR-ASPP_V1.2.3/) | S4、F3 | H 经 64→24 投影和 2×Sigmoid，门值上采样后调制 S4，高路先分类。局部空间注意力默认关闭 | 0.1 | 245,460 | 1,003,320 | 458.531 |
 | [`Segmentation_V2_LR-ASPP_V1.2.4`](Segmentation_V2_LR-ASPP_V1.2.4/) | F1、F2、F3 | 三路拼接后经 192→16 投影、3×3 逐通道卷积、16→64 投影，残差加到 F1，再做空间注意力。高路先分类 | 0.1 | 254,224 | 1,012,084 | 457.583 |
@@ -68,5 +68,5 @@ python -u main.py --data-root /path/to/ADEChallengeData2016
 
 - 原始 V2、V2_train 和三个 V2_V2 变体均默认 `--segment-type multilevel`。`--segment-type original` 切换至只用 F3 的 `segment_block`，跳过三路改动。`--aux` 启用 C2 辅助头。
 - `segmentation_V2_V3` 的 V2 主干可用 `--head-branches 1` 或 `--head-branches 3`。该目录还保留了其他主干使用的 SimpleHead、FPNHead 和 MobileV3FPNHead。两份 MiniC3 工程只接 F3。
-- LR-ASPP 的 V1.2.1、V1.2.1.1、V1.2.1.2、V1.2.4、V1.2.5 可用 `--detail-source fusion3` 替换默认浅路或残差输入。V1.2.1.2 可用 `--no-semantic-guidance` 关闭语义引导。V1.2.3 可用 `--local-attention` 开启局部注意力。
+- LR-ASPP 的 V1.2.1、V1.2.1.1、V1.2.1.2、V1.2.4、V1.2.5 可用 `--detail-source fusion3` 替换默认浅路或残差输入。V1.2.1.2 可用 `--no-semantic-guidance` 关闭 S4 语义门控，旧 Guided 权重请用选项 2 提取 backbone。V1.2.3 可用 `--local-attention` 开启局部注意力。
 - 四个使用 BilateralPFBHead 的工程可通过 `--context-source` 选择 `context3` 或 `pooled-fusion3`，上下文倒残差块数量默认 1，可选 0、1、2。
