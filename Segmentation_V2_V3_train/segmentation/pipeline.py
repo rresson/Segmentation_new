@@ -127,6 +127,12 @@ def run_pipeline(config: Config, choice: int, *, checkpoint: str = "",
     # 路径、初始化和训练范围由所选流程确定；保留数据、网络和优化超参数。
     base = replace(config, output_dir="", run_name="", resume="",
                    backbone_checkpoint="", model_checkpoint="", checkpoint_prefix="")
+    if choice in (2, 3):
+        # 从权重开始新训练。脚本传入 None 时使用当前默认值，保留显式的 num_workers=0。
+        if base.batch_size is None:
+            base.batch_size = Config.batch_size
+        if base.num_workers is None:
+            base.num_workers = Config.num_workers
     base = prepare_config(base, training_defaults=PIPELINE_DEFAULTS)
     base.output_dir = ""  # 每个阶段仍由 run_paths 分配自己的目录。
     root = resolve_path(base.output_root).resolve()
@@ -147,6 +153,13 @@ def run_pipeline(config: Config, choice: int, *, checkpoint: str = "",
         _record(head, choice, source, source)
         return {"choice": choice, "run_dir": str(owner), "pretrain": pretrain, "head": head}
 
+    weight_scope = "backbone 权重" if choice == 2 else "完整模型权重"
+    print(
+        f"Pipeline 选项 {choice} | 加载{weight_scope}，新建优化器和学习率计划 | "
+        f"batch_size={base.batch_size} | num_workers={base.num_workers} | "
+        f"persistent_workers={base.num_workers > 0} | lr={base.learning_rate:g}",
+        flush=True,
+    )
     if choice == 2:
         # 提前确认文件是可读的模型权重，避免给无效文件分配实验编号。
         payload = torch.load(selected, map_location="cpu", weights_only=True)

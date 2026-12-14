@@ -22,6 +22,45 @@ def test_training_runtime(project, tmp_path):
     )
 
 
+def check_checkpoint_defaults(root, cfg, model):
+    """Old loader settings must not leak into new head or custom runs."""
+    from dataclasses import asdict, replace
+    from unittest.mock import patch
+
+    import torch
+    from segmentation import pipeline
+    from segmentation.cli import main
+
+    checkpoint = root / "old_model.pth"
+    old = replace(cfg, batch_size=4, num_workers=0)
+    torch.save({"model": model.state_dict(), "config": asdict(old)}, checkpoint)
+    output_root = str(root / "runs")
+
+    for choice, mode in [(2, "head"), (3, "custom")]:
+        args = ["--choice", str(choice), "--checkpoint", str(checkpoint),
+                "--output-root", output_root, "--data-root", str(root), "--device", "cpu",
+                "--no-pretrained-stem"]
+        if choice == 3:
+            args += ["--trainable-prefixes", "decode_head"]
+
+        # Exercise the real CLI, checkpoint validation, and stage configuration.
+        with patch.object(pipeline, "run_experiment", return_value={"output_dir": str(root)}) as run, \
+                patch.object(pipeline, "_record"):
+            main(args)
+            stage = run.call_args.args[0]
+            assert (stage.mode, stage.resume, stage.batch_size, stage.num_workers) == (mode, "", 8, 2)
+
+            main(args + ["--batch-size", "16", "--num-workers", "0"])
+            stage = run.call_args.args[0]
+            assert (stage.batch_size, stage.num_workers) == (16, 0)
+
+            for workers, expected in [(None, 2), (0, 0)]:
+                unset = replace(cfg, output_root=output_root, batch_size=None, num_workers=workers)
+                pipeline.run_pipeline(unset, choice, checkpoint=str(checkpoint))
+                stage = run.call_args.args[0]
+                assert (stage.batch_size, stage.num_workers) == (8, expected)
+
+
 def check_project(project, root):
     sys.path.insert(0, str(project))
     from segmentation import Config
@@ -60,7 +99,8 @@ def check_project(project, root):
     assert loader.batch_size == 8 and valid.batch_size == 1
     assert loader.num_workers == valid.num_workers == 2
     before = generator.get_state()
-    profile = profile_training(build_model(cfg), loader)
+    model = build_model(cfg)
+    profile = profile_training(model, loader)
     assert list(profile["input_shape"]) == [8, 3, 48, 48]
     assert torch.equal(before, generator.get_state())
     assert loader._iterator is None  # Preview did not start the real workers.
@@ -85,6 +125,7 @@ def check_project(project, root):
     assert [list(y.shape[-2:]) for _, y in valid] == [[48, 50], [49, 52]]
     del valid
 
+    check_checkpoint_defaults(root, cfg, model)
     cfg.batch_size, cfg.num_workers = 16, 0
     loader, valid = build_loaders(train, val, cfg, device, generator)
     assert not loader.persistent_workers and not valid.persistent_workers
