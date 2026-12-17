@@ -1,0 +1,2658 @@
+{
+  "input_shape": [
+    1,
+    3,
+    256,
+    256
+  ],
+  "output_shape": [
+    1,
+    150,
+    256,
+    256
+  ],
+  "auxiliary_output_shape": null,
+  "includes_auxiliary_head": false,
+  "auxiliary_macs": 0,
+  "backbone_feature_shapes": [
+    [
+      1,
+      64,
+      32,
+      32
+    ],
+    [
+      1,
+      64,
+      32,
+      32
+    ],
+    [
+      1,
+      64,
+      32,
+      32
+    ],
+    [
+      1,
+      64,
+      16,
+      16
+    ],
+    [
+      1,
+      24,
+      64,
+      64
+    ]
+  ],
+  "s4_enabled": true,
+  "parameter_limit": 1000000,
+  "remaining_parameters": 23892,
+  "components": {
+    "backbone": {
+      "parameters": 757860,
+      "trainable_parameters": 757860,
+      "convolution_macs": 384393216,
+      "linear_macs": 0,
+      "attention_macs": 1032192,
+      "total_counted_macs": 385425408,
+      "macs_per_image": 385425408.0
+    },
+    "decode_head": {
+      "parameters": 218248,
+      "trainable_parameters": 218248,
+      "convolution_macs": 231745536,
+      "linear_macs": 0,
+      "attention_macs": 0,
+      "total_counted_macs": 231745536,
+      "macs_per_image": 231745536.0
+    },
+    "total": {
+      "parameters": 976108,
+      "trainable_parameters": 976108,
+      "convolution_macs": 616138752,
+      "linear_macs": 0,
+      "attention_macs": 1032192,
+      "total_counted_macs": 617170944,
+      "macs_per_image": 617170944.0
+    }
+  },
+  "parameters": 976108,
+  "trainable_parameters": 976108,
+  "convolution_macs": 616138752,
+  "linear_macs": 0,
+  "attention_macs": 1032192,
+  "total_counted_macs": 617170944,
+  "macs_per_image": 617170944.0,
+  "head_parameters": 218248,
+  "backbone_parameters": 757860,
+  "layers": [
+    {
+      "name": "backbone.stem.backbone.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        3,
+        256,
+        256
+      ],
+      "output_shape": [
+        1,
+        32,
+        128,
+        128
+      ],
+      "convolution_macs": 14155776,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.1.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        32,
+        128,
+        128
+      ],
+      "output_shape": [
+        1,
+        32,
+        128,
+        128
+      ],
+      "convolution_macs": 4718592,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.1.conv.1",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        32,
+        128,
+        128
+      ],
+      "output_shape": [
+        1,
+        16,
+        128,
+        128
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.2.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        16,
+        128,
+        128
+      ],
+      "output_shape": [
+        1,
+        96,
+        128,
+        128
+      ],
+      "convolution_macs": 25165824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.2.conv.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        96,
+        128,
+        128
+      ],
+      "output_shape": [
+        1,
+        96,
+        64,
+        64
+      ],
+      "convolution_macs": 3538944,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.2.conv.2",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        96,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "convolution_macs": 9437184,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.3.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        144,
+        64,
+        64
+      ],
+      "convolution_macs": 14155776,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.3.conv.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        144,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        144,
+        64,
+        64
+      ],
+      "convolution_macs": 5308416,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.3.conv.2",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        144,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "convolution_macs": 14155776,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.4.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        144,
+        64,
+        64
+      ],
+      "convolution_macs": 14155776,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.4.conv.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        144,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        144,
+        32,
+        32
+      ],
+      "convolution_macs": 1327104,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.4.conv.2",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        144,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        32,
+        32,
+        32
+      ],
+      "convolution_macs": 4718592,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.5.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        32,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "convolution_macs": 6291456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.5.conv.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "convolution_macs": 1769472,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.5.conv.2",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        32,
+        32,
+        32
+      ],
+      "convolution_macs": 6291456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.6.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        32,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "convolution_macs": 6291456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.6.conv.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "convolution_macs": 1769472,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.6.conv.2",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        32,
+        32,
+        32
+      ],
+      "convolution_macs": 6291456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.7.conv.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        32,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "convolution_macs": 6291456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.7.conv.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "convolution_macs": 1769472,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.stem.backbone.7.conv.2",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 12582912,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.to_q.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.to_k.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.to_v.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.score_predictor",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        6,
+        32,
+        32
+      ],
+      "convolution_macs": 393216,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.detail_dwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        256,
+        32,
+        32
+      ],
+      "convolution_macs": 2359296,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.detail_pwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 16777216,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.proj_encode_row.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        1
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        1
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.proj_encode_col.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        1,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        1,
+        32
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention.proj.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.attention",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 0,
+      "linear_macs": 0,
+      "attention_macs": 393216
+    },
+    {
+      "name": "backbone.context1.0.ffn.ffn.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.ffn.ffn.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 1179648,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.0.ffn.ffn.4.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.to_q.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.to_k.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.to_v.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.score_predictor",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        6,
+        32,
+        32
+      ],
+      "convolution_macs": 393216,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.detail_dwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        256,
+        32,
+        32
+      ],
+      "convolution_macs": 2359296,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.detail_pwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 16777216,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.proj_encode_row.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        1
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        1
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.proj_encode_col.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        1,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        1,
+        32
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention.proj.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.attention",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 0,
+      "linear_macs": 0,
+      "attention_macs": 393216
+    },
+    {
+      "name": "backbone.context1.1.ffn.ffn.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.ffn.ffn.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 1179648,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context1.1.ffn.ffn.4.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion1.spatial_projection.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion1.spatial_refine.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion1.spatial_refine.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion1.context_project.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion1.context_gate",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context_down1.block.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "convolution_macs": 8388608,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context_down1.block.3",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 294912,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context_down1.block.6",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.to_q.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.to_k.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.to_v.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.score_predictor",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        6,
+        16,
+        16
+      ],
+      "convolution_macs": 98304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.detail_dwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        256,
+        16,
+        16
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.detail_pwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.proj_encode_row.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        1
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        1
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.proj_encode_col.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        1,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        1,
+        16
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention.proj.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.attention",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 0,
+      "linear_macs": 0,
+      "attention_macs": 98304
+    },
+    {
+      "name": "backbone.context2.0.ffn.ffn.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.ffn.ffn.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 294912,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.0.ffn.ffn.4.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.to_q.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.to_k.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.to_v.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.score_predictor",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        6,
+        16,
+        16
+      ],
+      "convolution_macs": 98304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.detail_dwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        256,
+        16,
+        16
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.detail_pwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.proj_encode_row.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        1
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        1
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.proj_encode_col.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        1,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        1,
+        16
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention.proj.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.attention",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 0,
+      "linear_macs": 0,
+      "attention_macs": 98304
+    },
+    {
+      "name": "backbone.context2.1.ffn.ffn.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.ffn.ffn.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 294912,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context2.1.ffn.ffn.4.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion2.spatial_projection.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion2.spatial_refine.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion2.spatial_refine.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion2.context_project.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion2.context_gate",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context_down2.block.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "convolution_macs": 2097152,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context_down2.block.3",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 73728,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context_down2.block.6",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.to_q.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.to_k.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.to_v.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.score_predictor",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        6,
+        8,
+        8
+      ],
+      "convolution_macs": 24576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.detail_dwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        256,
+        8,
+        8
+      ],
+      "convolution_macs": 147456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.detail_pwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.proj_encode_row.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        1
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        1
+      ],
+      "convolution_macs": 131072,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.proj_encode_col.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        1,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        1,
+        8
+      ],
+      "convolution_macs": 131072,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention.proj.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.attention",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 0,
+      "linear_macs": 0,
+      "attention_macs": 24576
+    },
+    {
+      "name": "backbone.context3.0.ffn.ffn.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.ffn.ffn.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 73728,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.0.ffn.ffn.4.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.to_q.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.to_k.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.to_v.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.score_predictor",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        6,
+        8,
+        8
+      ],
+      "convolution_macs": 24576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.detail_dwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        256,
+        8,
+        8
+      ],
+      "convolution_macs": 147456,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.detail_pwconv.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        256,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 1048576,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.proj_encode_row.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        1
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        1
+      ],
+      "convolution_macs": 131072,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.proj_encode_col.1.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        1,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        1,
+        8
+      ],
+      "convolution_macs": 131072,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention.proj.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.attention",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 0,
+      "linear_macs": 0,
+      "attention_macs": 24576
+    },
+    {
+      "name": "backbone.context3.1.ffn.ffn.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.ffn.ffn.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "convolution_macs": 73728,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.context3.1.ffn.ffn.4.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 524288,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion3.spatial_projection.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion3.spatial_refine.0.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion3.spatial_refine.2.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion3.context_project.0",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "output_shape": [
+        1,
+        64,
+        8,
+        8
+      ],
+      "convolution_macs": 262144,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "backbone.fusion3.context_gate",
+      "component": "backbone",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 589824,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.proj1.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.proj2.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.proj3.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        64,
+        32,
+        32
+      ],
+      "convolution_macs": 4194304,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.spatial_weights.conv",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        6,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        3,
+        32,
+        32
+      ],
+      "convolution_macs": 165888,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.fusion.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        192,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 39321600,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.refine.0.depthwise.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 1843200,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.refine.0.pointwise.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 40960000,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.refine.1.depthwise.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 1843200,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.refine.1.pointwise.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 40960000,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.pre_classifier.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 1843200,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.pre_classifier.2.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "convolution_macs": 40960000,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.classifier",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        150,
+        32,
+        32
+      ],
+      "convolution_macs": 30720000,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.detail.gate",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        200,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        24,
+        32,
+        32
+      ],
+      "convolution_macs": 4915200,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.detail.refine.0.0",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "convolution_macs": 884736,
+      "linear_macs": 0,
+      "attention_macs": 0
+    },
+    {
+      "name": "decode_head.segment_head.detail.classifier",
+      "component": "decode_head",
+      "input_shape": [
+        1,
+        24,
+        64,
+        64
+      ],
+      "output_shape": [
+        1,
+        150,
+        64,
+        64
+      ],
+      "convolution_macs": 14745600,
+      "linear_macs": 0,
+      "attention_macs": 0
+    }
+  ],
+  "head_variant": "V2_V2_v1.1.1"
+}

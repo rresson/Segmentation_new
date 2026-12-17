@@ -1,6 +1,6 @@
 # 分割实验工程
 
-仓库包含 24 个独立 Python 工程。先进入要训练的模型目录，再启动该目录中的 `main.py`。各目录都包含自己的 `segmentation` 包，请勿同时将多个工程加入 `PYTHONPATH`。下方模型表链接到各自的工程目录。
+仓库包含 27 个独立 Python 工程。先进入要训练的模型目录，再启动该目录中的 `main.py`。各目录都包含自己的 `segmentation` 包，请勿同时将多个工程加入 `PYTHONPATH`。下方模型表链接到各自的工程目录。
 
 ## 训练与续训
 
@@ -27,7 +27,7 @@ python -u main.py --data-root /path/to/ADEChallengeData2016
 - `--batch-size 16` 用于新实验。若想比较 8 和 16，请固定相同的数据划分、种子和起始权重，并记录显存峰值、图像吞吐量和验证 mIoU。
 - 各模型的命令行结构开关、训练预算和原有权重迁移规则见各自的 README。可从仓库根目录执行 `python -m pytest -q tests/test_training_runtime.py`，按独立进程验证各工程；各目录的完整测试仍从相应工程根目录运行。
 
-## 24 个模型目录的分割头
+## 27 个模型目录的分割头
 
 下表按各工程新训练的默认配置整理，依据 `segmentation/config.py`、`segmentation/models/segmentor.py` 和各分割头的前向计算。默认任务是 ADE20K 150 类。相同结构的工程保留独立行，方便按目录查找。
 
@@ -44,6 +44,9 @@ python -u main.py --data-root /path/to/ADEChallengeData2016
 | [`Segmentation_V2_V2_v1.1`](Segmentation_V2_V2_v1.1/) | F1、F2、F3 | 各投影取通道均值与最大值，3×3 卷积 6→3，三路 Softmax × 3，先逐像素加权再拼接 | 关闭，可选 0.4 | 92,536 | 850,396 | 477.997 |
 | [`Segmentation_V2_V2_v1.2`](Segmentation_V2_V2_v1.2/) | F1、F2、F3、C2 | C2 池化至 1×1、2×2、4×4，共享 64→16→256 投影，插值取平均，生成 128 通道门值和偏置调制融合特征 | 关闭，可选 0.4 | 97,494 | 855,354 | 477.939 |
 | [`Segmentation_V2_V2_v1.3`](Segmentation_V2_V2_v1.3/) | F1、F2、F3 | 只替换第二个残差细化块。并行 3×3 逐通道卷积使用膨胀率 1 和 2，相加后共享原 BN、ReLU6 和逐点卷积 | 关闭，可选 0.4 | 93,526 | 851,386 | 479.011 |
+| [`Segmentation_V2_V2_v1.1.1`](Segmentation_V2_V2_v1.1.1/) | F1、F2、F3、S4 | 逐像素加权三路投影后拼接。三路各 64 通道，融合到 200 通道，增加门控 S4 分支 | 关闭，可选 0.4 | 218,248 | 976,108 | 617.171 |
+| [`Segmentation_V2_V2_v1.2.1`](Segmentation_V2_V2_v1.2.1/) | F1、F2、F3、S4、C2 | 融合后用多尺度 C2 生成 200 通道门值和偏置。三路各 64 通道，融合到 200 通道，增加门控 S4 分支 | 关闭，可选 0.4 | 225,510 | 983,370 | 617.161 |
+| [`Segmentation_V2_V2_v1.3.1`](Segmentation_V2_V2_v1.3.1/) | F1、F2、F3、S4 | 第二个残差块并联膨胀率 1 和 2 的逐通道卷积。三路各 64 通道，融合到 200 通道，增加门控 S4 分支 | 关闭，可选 0.4 | 219,886 | 977,746 | 618.848 |
 | [`segmentation_V2_V3`](segmentation_V2_V3/) | F3，可选 S4、F2、F3 | 默认单路 MobileV2C3Head，降采样后串联两个 128→768→128 的 V3 倒残差块。三路模式增加自顶向下 FPN 和拼接融合 | 无 | 1,093,078 | 1,850,938 | 512.352 |
 | [`Segmentation_V2_V3_mini`](Segmentation_V2_V3_mini/) | F3 | MiniC3Head，降采样后使用一个 128→368→128 的 5×5 倒残差块和 SE 通道注意力，再做侧向投影、深度可分离细化和分类 | 无 | 239,318 | 997,178 | 427.812 |
 | [`Segmentation_V2_V3_train`](Segmentation_V2_V3_train/) | F3 | 与 V3 mini 同为单路 MiniC3Head，默认扩展到 368 通道 | 无 | 239,318 | 997,178 | 427.812 |
@@ -66,6 +69,7 @@ python -u main.py --data-root /path/to/ADEChallengeData2016
 
 ### 可选结构
 
+- V2_V2 v1.1.1、v1.2.1 和 v1.3.1 沿用对应的三路机制。可用 `--no-s4` 关闭细节分支，或加上 `--projection-width 32 --head-width 128` 恢复原宽度。三个工程都按全网参数执行 1,000,000 上限检查。各目录提供结构图和消融命令。
 - 原始 V2、V2_train 和三个 V2_V2 变体均默认 `--segment-type multilevel`。`--segment-type original` 切换至只用 F3 的 `segment_block`，跳过三路改动。`--aux` 启用 C2 辅助头。
 - `segmentation_V2_V3` 的 V2 主干可用 `--head-branches 1` 或 `--head-branches 3`。该目录还保留了其他主干使用的 SimpleHead、FPNHead 和 MobileV3FPNHead。两份 MiniC3 工程只接 F3。
 - LR-ASPP 的 V1.2.1、V1.2.1.1、V1.2.1.2、V1.2.4、V1.2.5 可用 `--detail-source fusion3` 替换默认浅路或残差输入。V1.2.1.2 可用 `--no-semantic-guidance` 关闭 S4 语义门控，旧 Guided 权重请用选项 2 提取 backbone。V1.2.3 可用 `--local-attention` 开启局部注意力。

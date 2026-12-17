@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1320" viewBox="0 0 1440 1320">
+<title>V2 v1.1.1 ｜ 三路空间加权与 S4 门控细节恢复</title>
+<desc>输入 256×256。V2 三路语义特征经投影、融合和残差细化后，一路分类，另一路生成 S4 门控，最后相加两路类别分数。</desc>
+<defs><marker id="ar205a9d" markerUnits="userSpaceOnUse" viewBox="0 0 13 12" refX="11.5" refY="6" markerWidth="13" markerHeight="12" orient="auto"><path d="M0,0 L12,6 0,12Z" fill="#205a9d"/></marker><marker id="ar007766" markerUnits="userSpaceOnUse" viewBox="0 0 13 12" refX="11.5" refY="6" markerWidth="13" markerHeight="12" orient="auto"><path d="M0,0 L12,6 0,12Z" fill="#007766"/></marker><marker id="ar102e49" markerUnits="userSpaceOnUse" viewBox="0 0 13 12" refX="11.5" refY="6" markerWidth="13" markerHeight="12" orient="auto"><path d="M0,0 L12,6 0,12Z" fill="#102e49"/></marker><marker id="ara75217" markerUnits="userSpaceOnUse" viewBox="0 0 13 12" refX="11.5" refY="6" markerWidth="13" markerHeight="12" orient="auto"><path d="M0,0 L12,6 0,12Z" fill="#a75217"/></marker><marker id="ar516c83" markerUnits="userSpaceOnUse" viewBox="0 0 13 12" refX="11.5" refY="6" markerWidth="13" markerHeight="12" orient="auto"><path d="M0,0 L12,6 0,12Z" fill="#516c83"/></marker></defs>
+<rect width="1440" height="1320" fill="#fff"/>
+<g font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,Arial,sans-serif">
+<rect x="0" y="0" width="1440" height="8" fill="#102e49" stroke="none" stroke-width="2" rx="0"/>
+<text x="54" y="53" font-size="21" fill="#205a9d" font-weight="700" text-anchor="start">V2  /  v1.1.1     ·     ADE20K     ·     RGB 256 × 256</text>
+<text x="52" y="113" font-size="42" fill="#102e49" font-weight="700" text-anchor="start">三路空间加权与 S4 细节恢复</text>
+<text x="905" y="68" font-size="30" fill="#102e49" font-weight="700" text-anchor="middle">218,248</text>
+<text x="905" y="105" font-size="20" fill="#516c83" font-weight="400" text-anchor="middle">分割头参数</text>
+<text x="1104" y="68" font-size="30" fill="#102e49" font-weight="700" text-anchor="middle">976,108</text>
+<text x="1104" y="105" font-size="20" fill="#516c83" font-weight="400" text-anchor="middle">全网参数</text>
+<text x="1301" y="68" font-size="30" fill="#102e49" font-weight="700" text-anchor="middle">617.17 M</text>
+<text x="1301" y="105" font-size="20" fill="#516c83" font-weight="400" text-anchor="middle">MACs / 图</text>
+<path d="M52 144 H1388" stroke="#cddce9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="53" y="194" font-size="24" fill="#205a9d" font-weight="700" text-anchor="start">01   语义分支  ·  步幅 8</text>
+<text x="949" y="194" font-size="24" fill="#007766" font-weight="700" text-anchor="start">02   细节分支  ·  步幅 4</text>
+<rect x="52" y="220" width="256" height="108" fill="#edf5ff" stroke="#205a9d" stroke-width="2" rx="16"/>
+<text x="180" y="267" font-size="24" fill="#205a9d" font-weight="700" text-anchor="middle">F1   64×32×32</text>
+<text x="180" y="302" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">1×1 投影   64 → 64</text>
+<path d="M180 328 V382" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<rect x="343" y="220" width="256" height="108" fill="#edf5ff" stroke="#205a9d" stroke-width="2" rx="16"/>
+<text x="471" y="267" font-size="24" fill="#205a9d" font-weight="700" text-anchor="middle">F2   64×32×32</text>
+<text x="471" y="302" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">1×1 投影   64 → 64</text>
+<path d="M471 328 V382" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<rect x="634" y="220" width="256" height="108" fill="#edf5ff" stroke="#205a9d" stroke-width="2" rx="16"/>
+<text x="762" y="267" font-size="24" fill="#205a9d" font-weight="700" text-anchor="middle">F3   64×32×32</text>
+<text x="762" y="302" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">1×1 投影   64 → 64</text>
+<path d="M762 328 V382" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<rect x="948" y="220" width="440" height="108" fill="#e8f7f4" stroke="#007766" stroke-width="2" rx="16"/>
+<text x="1168" y="267" font-size="26" fill="#007766" font-weight="700" text-anchor="middle">S4   24×64×64</text>
+<text x="1168" y="302" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">来自 V2 stem 第 4 个模块</text>
+<path d="M1168 328 V433" stroke="#007766" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar007766)"/>
+<rect x="948" y="433" width="440" height="119" fill="#e8f7f4" stroke="#007766" stroke-width="2" rx="16"/>
+<text x="1168" y="485.5" font-size="26" fill="#007766" font-weight="700" text-anchor="middle">3×3 逐通道卷积</text>
+<text x="1168" y="520.5" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">24 通道  ·  BN + ReLU6</text>
+<rect x="52" y="383" width="838" height="212" fill="#fff8ef" stroke="#d48849" stroke-width="2" rx="16"/>
+<text x="75" y="423" font-size="24" fill="#a75217" font-weight="700" text-anchor="start">三路空间权重</text>
+<rect x="73" y="445" width="244" height="128" fill="#fff" stroke="#f2d6b8" stroke-width="2" rx="11"/>
+<text x="195" y="481" font-size="21" fill="#a75217" font-weight="700" text-anchor="middle">通道均值和最大值</text>
+<text x="195" y="515" font-size="19" fill="#102e49" font-weight="400" text-anchor="middle">6 通道 → 3×3 卷积</text>
+<text x="195" y="549" font-size="19" fill="#102e49" font-weight="400" text-anchor="middle">3 × Softmax</text>
+<rect x="349" y="445" width="244" height="128" fill="#fff" stroke="#f2d6b8" stroke-width="2" rx="11"/>
+<text x="471" y="481" font-size="21" fill="#a75217" font-weight="700" text-anchor="middle">逐像素加权</text>
+<text x="471" y="515" font-size="19" fill="#102e49" font-weight="400" text-anchor="middle">w₁P₁、w₂P₂、w₃P₃</text>
+<text x="471" y="549" font-size="19" fill="#102e49" font-weight="400" text-anchor="middle">拼接成 192 通道</text>
+<rect x="625" y="445" width="244" height="128" fill="#fff" stroke="#f2d6b8" stroke-width="2" rx="11"/>
+<text x="747" y="481" font-size="21" fill="#a75217" font-weight="700" text-anchor="middle">1×1 融合</text>
+<text x="747" y="515" font-size="19" fill="#102e49" font-weight="400" text-anchor="middle">192 → 200</text>
+<text x="747" y="549" font-size="19" fill="#102e49" font-weight="400" text-anchor="middle">BN + ReLU6</text>
+<path d="M318 509 H348" stroke="#a75217" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ara75217)"/>
+<path d="M594 509 H624" stroke="#a75217" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ara75217)"/>
+<path d="M471 595 V639" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<rect x="52" y="640" width="838" height="105" fill="#edf5ff" stroke="#205a9d" stroke-width="2" rx="16"/>
+<text x="471" y="685.5" font-size="25" fill="#205a9d" font-weight="700" text-anchor="middle">两个残差细化块  →  分类前细化</text>
+<text x="471" y="720.5" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">语义特征 X*    200 × 32 × 32</text>
+<path d="M471 745 V770 H311 V806" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<path d="M471 770 H883 V806" stroke="#007766" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar007766)"/>
+<circle cx="471" cy="770" r="5" fill="#205a9d"/>
+<rect x="52" y="807" width="518" height="98" fill="#edf5ff" stroke="#205a9d" stroke-width="2" rx="16"/>
+<text x="311" y="849" font-size="26" fill="#205a9d" font-weight="700" text-anchor="middle">语义分类器  ·  1×1</text>
+<text x="311" y="884" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">200 → 150   ·   32×32</text>
+<rect x="640" y="807" width="486" height="98" fill="#e8f7f4" stroke="#007766" stroke-width="2" rx="16"/>
+<text x="883" y="849" font-size="26" fill="#007766" font-weight="700" text-anchor="middle">语义门  ·  1×1  +  2σ</text>
+<text x="883" y="884" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">200 → 24   ·   双线性上采样 ×2</text>
+<path d="M1168 552 V609 H1267 V831" stroke="#007766" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar007766)"/>
+<path d="M1126 856 H1242" stroke="#007766" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar007766)"/>
+<circle cx="1267" cy="856" r="24" stroke="#007766" fill="white" stroke-width="4"/>
+<text x="1267" y="868" font-size="36" fill="#007766" font-weight="700" text-anchor="middle">×</text>
+<text x="1165" y="691" font-size="20" fill="#007766" font-weight="700" text-anchor="middle">24 通道</text>
+<text x="1165" y="722" font-size="20" fill="#007766" font-weight="400" text-anchor="middle">64×64</text>
+<path d="M311 905 V956" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<path d="M1267 880 V929 H1129 V956" stroke="#007766" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar007766)"/>
+<rect x="52" y="957" width="518" height="96" fill="#edf5ff" stroke="#205a9d" stroke-width="2" rx="16"/>
+<text x="311" y="998" font-size="26" fill="#205a9d" font-weight="700" text-anchor="middle">双线性上采样 ×2</text>
+<text x="311" y="1033" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">150 × 64 × 64</text>
+<rect x="870" y="957" width="518" height="96" fill="#e8f7f4" stroke="#007766" stroke-width="2" rx="16"/>
+<text x="1129" y="998" font-size="26" fill="#007766" font-weight="700" text-anchor="middle">细节分类器  ·  1×1</text>
+<text x="1129" y="1033" font-size="21" fill="#102e49" font-weight="400" text-anchor="middle">24 → 150   ·   64×64</text>
+<path d="M311 1053 V1090 H695" stroke="#205a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar205a9d)"/>
+<path d="M1129 1053 V1090 H745" stroke="#007766" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar007766)"/>
+<circle cx="720" cy="1090" r="24" stroke="#102e49" fill="white" stroke-width="4"/>
+<text x="720" y="1102" font-size="36" fill="#102e49" font-weight="700" text-anchor="middle">+</text>
+<path d="M720 1114 V1140" stroke="#102e49" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#ar102e49)"/>
+<rect x="229" y="1141" width="982" height="82" fill="#102e49" stroke="none" stroke-width="2" rx="16"/>
+<text x="720" y="1191" font-size="27" fill="#fff" font-weight="700" text-anchor="middle">融合类别分数  →  双线性上采样 ×4  →  150 × 256 × 256</text>
+<path d="M52 1256 H1388" stroke="#cddce9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<text x="53" y="1294" font-size="19" fill="#516c83" font-weight="400" text-anchor="start">尺寸为 C × H × W     ·     σ 为 Sigmoid     ·     × 逐元素相乘     ·     + 逐元素相加</text>
+<text x="1387" y="1294" font-size="19" fill="#516c83" font-weight="400" text-anchor="end">默认配置  /  关闭辅助头</text></g></svg>
