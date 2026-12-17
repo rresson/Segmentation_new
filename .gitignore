@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 runs/
 ADEChallengeData2016/
+leftImg8bit/
+gtFine/
+gtFine_trainvaltest.zip
+leftImg8bit_trainvaltest.zip

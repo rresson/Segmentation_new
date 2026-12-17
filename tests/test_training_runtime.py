@@ -7,12 +7,19 @@ import sys
 import pytest
 
 
-PROJECTS = sorted(path.parent.parent for path in Path(__file__).resolve().parents[1].glob(
-    "*/segmentation/trainer.py"
-))
+ROOT = Path(__file__).resolve().parents[1]
+SUITES = ("ADE20K", "cityscape")
+PROJECTS = sorted(p.parent.parent for suite in SUITES
+                  for p in (ROOT / suite).glob("*/segmentation/trainer.py"))
 
 
-@pytest.mark.parametrize("project", PROJECTS, ids=lambda path: path.name)
+def test_matching_projects():
+    ade, city = ({p.name for p in PROJECTS if p.parent.name == suite} for suite in SUITES)
+    assert ade and ade == city
+    assert all((p / "main.py").is_file() for p in PROJECTS)
+
+
+@pytest.mark.parametrize("project", PROJECTS, ids=lambda path: str(path.relative_to(ROOT)))
 def test_training_runtime(project, tmp_path):
     # Each project provides its own top-level 'segmentation' package.
     subprocess.run(
@@ -65,7 +72,12 @@ def check_project(project, root):
     sys.path.insert(0, str(project))
     from segmentation import Config
     from segmentation.config import prepare_config
-    from segmentation.dataset import ADE20KDataset, build_loaders
+    from segmentation.dataset import build_loaders
+    city = project.parent.name == "cityscape"
+    if city:
+        from segmentation.dataset import CityscapesDataset as Dataset
+    else:
+        from segmentation.dataset import ADE20KDataset as Dataset
     from segmentation.models import build_model
     from segmentation.metrics import SegmentationMetrics
     from segmentation.utils import seed_worker
@@ -80,18 +92,39 @@ def check_project(project, root):
     assert torch.get_num_threads() == 1
     rng = np.random.default_rng(42)
     for split, count in [("training", 17), ("validation", 2)]:
-        for parent in ("images", "annotations"):
-            (root / parent / split).mkdir(parents=True)
+        if city:
+            split = "train" if split == "training" else "val"
+            images, masks = (root / k / split / "aachen" for k in ("leftImg8bit", "gtFine"))
+        else:
+            images, masks = (root / k / split for k in ("images", "annotations"))
+        for folder in (images, masks):
+            folder.mkdir(parents=True)
         for i in range(count):
-            size = (48 + i, 50 + 2*i)
+            size = (48 + i, (96 if city else 50) + 2*i)
             image = rng.integers(0, 256, (*size, 3), dtype=np.uint8)
-            mask = rng.integers(0, 151, size, dtype=np.uint8)
-            Image.fromarray(image).save(root / "images" / split / f"{i}.jpg")
-            Image.fromarray(mask).save(root / "annotations" / split / f"{i}.png")
-    cfg = prepare_config(Config(data_root=str(root), stem_pretrained=False,
-                                crop_size=48, val_short_side=48, val_max_side=72))
+            if city:
+                frame = f"aachen_000000_{i:06d}"
+                suffix = "labelTrainIds" if i % 2 else "labelIds"
+                mask = rng.integers(0, 19 if i % 2 else 34, size, dtype=np.uint8)
+                mask[0, :3] = [0, 7, 255]
+                Image.fromarray(image).save(images / f"{frame}_leftImg8bit.png")
+                Image.fromarray(mask).save(masks / f"{frame}_gtFine_{suffix}.png")
+            else:
+                mask = rng.integers(0, 151, size, dtype=np.uint8)
+                Image.fromarray(image).save(images / f"{i}.jpg")
+                Image.fromarray(mask).save(masks / f"{i}.png")
+    if city:
+        defaults = Config()
+        assert (defaults.num_classes, defaults.crop_size, defaults.val_short_side,
+                defaults.val_max_side) == (19, 512, 512, 1024)
+    cfg = prepare_config(Config(data_root=str(root / "gtFine" if city else root),
+                                stem_pretrained=False, crop_size=48, val_short_side=48,
+                                val_max_side=96 if city else 72))
     assert (cfg.batch_size, cfg.num_workers) == (8, 2)
-    train, val = (ADE20KDataset(cfg, split) for split in ("training", "validation"))
+    train, val = (Dataset(cfg, split) for split in ("training", "validation"))
+    if city:
+        assert val[0][1][0, :3].tolist() == [255, 0, 255]
+        assert val[1][1][0, :3].tolist() == [0, 7, 255]
     device = torch.device("cpu")
     generator = torch.Generator().manual_seed(cfg.seed)
     loader, valid = build_loaders(train, val, cfg, device, generator)
@@ -101,7 +134,7 @@ def check_project(project, root):
     before = generator.get_state()
     model = build_model(cfg)
     profile = profile_training(model, loader)
-    assert list(profile["input_shape"]) == [8, 3, 48, 48]
+    assert list(profile["input_shape"]) == [8, 3, 48, 96 if city else 48]
     assert torch.equal(before, generator.get_state())
     assert loader._iterator is None  # Preview did not start the real workers.
     for epoch in (1, 2):
@@ -122,7 +155,8 @@ def check_project(project, root):
                            generator=torch.Generator().manual_seed(cfg.seed + 2))
     for (x, y), (x_ref, y_ref) in zip(batches, reference, strict=True):
         assert torch.equal(x, x_ref) and torch.equal(y, y_ref)
-    assert [list(y.shape[-2:]) for _, y in valid] == [[48, 50], [49, 52]]
+    expected = [[48, 96], [49, 98]] if city else [[48, 50], [49, 52]]
+    assert [list(y.shape[-2:]) for _, y in valid] == expected
     del valid
 
     check_checkpoint_defaults(root, cfg, model)
