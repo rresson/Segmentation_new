@@ -178,7 +178,7 @@ def test_interactive_pipeline_and_restarted_process_keep_same_run(tmp_path, entr
     first = subprocess.run(common, input='x\n1\n', text=True, capture_output=True, cwd=tmp_path,
                            env=env, timeout=120)
     assert first.returncode == 0, first.stdout + first.stderr
-    assert '请输入 head 路数' not in first.stdout and '请选择 [1/2/3]' in first.stdout
+    assert '请输入 head 路数' not in first.stdout and '请选择 [1/2/3/4]' in first.stdout
     for stage in ('pretrain', 'head1'):
         saved = json.loads((root / 'run1' / stage / 'config.json').read_text())
         assert (saved['backbone_name'], saved['head_name']) == ('seaformer', 'lr_aspp_s4_f1_f2')

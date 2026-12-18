@@ -1,4 +1,4 @@
-"""三种训练流程，以及由用户选择的 checkpoint 决定的实验归属。"""
+"""三种训练流程与独立的 Cityscapes 测试。"""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -121,19 +121,28 @@ def _record(report: dict, choice: int, selected: Path | None, loaded: Path | Non
 
 def run_pipeline(config: Config, choice: int, *, checkpoint: str = "",
                  pretrain_epochs: int | None = None, head_epochs: int | None = None,
+                 test_resize: tuple[int | None, int | None] = (None, None),
                  layer_selection: tuple[str, ...] | Callable[[list[str]], tuple[str, ...]] = ("backbone",)) -> dict:
-    """1: pretrain→head；2: head-only；3: 按选定的参数前缀微调完整模型。"""
-    if choice not in (1, 2, 3):
-        raise ValueError("choice must be 1, 2 or 3")
+    """1: pretrain→head；2: head-only；3: 选层微调；4: 仅测试。"""
+    if choice not in (1, 2, 3, 4):
+        raise ValueError("choice must be 1, 2, 3 or 4")
     if config.resume:
-        raise ValueError("断点续训请使用 main.py --resume；pipeline 用于启动新训练。")
+        raise ValueError("断点续训请单独使用 main.py --resume。")
     if any(value is not None and value < 1 for value in (pretrain_epochs, head_epochs)):
         raise ValueError("训练轮数必须大于 0")
     if choice == 1 and checkpoint:
-        raise ValueError("选项 1 自动运行新的 pretrain；手动权重用于选项 2 或 3。")
+        raise ValueError("选项 1 自动运行新的 pretrain；手动权重用于选项 2、3 或 4。")
     selected = resolve_path(checkpoint).resolve() if checkpoint else None
-    if choice in (2, 3) and (selected is None or not selected.is_file()):
+    if choice in (2, 3, 4) and (selected is None or not selected.is_file()):
         raise FileNotFoundError("请手动指定存在的 checkpoint 文件（--checkpoint）。")
+
+    if choice == 4:
+        from .testing import run_test
+
+        if pretrain_epochs is not None or head_epochs is not None:
+            raise ValueError("独立测试不接受训练轮数。")
+        report = run_test(config, selected, resize=test_resize)
+        return {"choice": 4, "run_dir": report["output_dir"], "test": report}
 
     # 路径、初始化和训练范围由所选流程确定；保留数据、网络和优化超参数。
     base = replace(config, output_dir="", run_name="", resume="",

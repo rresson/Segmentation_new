@@ -51,6 +51,8 @@ def test_splits_cities_and_mask_priority(tmp_path, dataset):
     write_frame(tmp_path, "train", "jena_000000_000001")
     converted = raw.with_name(raw.name.replace("labelIds", "labelTrainIds"))
     Image.new("L", (128, 64), 7).save(converted)
+    write_frame(tmp_path, "test", "berlin_000000_000001", raw=26)
+    write_frame(tmp_path, "test", "berlin_000000_000002", raw=0)
     for root in (tmp_path, tmp_path / "gtFine", tmp_path / "leftImg8bit"):
         cfg = dataset.Config(data_root=str(root), val_short_side=32, val_max_side=64)
         val = dataset.CityscapesDataset(cfg, "val")
@@ -60,8 +62,12 @@ def test_splits_cities_and_mask_priority(tmp_path, dataset):
         assert tuple(val[0][1].shape) == (64, 128)
         assert [val[i][1].unique().item() for i in range(2)] == [18, 7]
         assert len(dataset.CityscapesDataset(cfg, "train")) == 1
+        cfg.max_val_samples = 1
+        test = dataset.CityscapesDataset(cfg, "test")
+        assert not test.training and len(test) == 2
+        assert [test[i][1].unique().item() for i in range(2)] == [13, 255]
         with pytest.raises(ValueError):
-            dataset.CityscapesDataset(cfg, "test")
+            dataset.CityscapesDataset(cfg, "unknown")
 
 
 def test_no_background_shift_or_road_padding(tmp_path, dataset):

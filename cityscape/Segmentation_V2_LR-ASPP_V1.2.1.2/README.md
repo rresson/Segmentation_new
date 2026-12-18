@@ -36,4 +36,19 @@ python main.py --help
 python profile_model.py --size 512 --batch-size 1
 ```
 
+## 独立测试
+
+运行 `python -u main.py` 选择 **4**，输入本工程保存的完整 19 类模型路径。也可在本目录执行下列命令，路径中的 `run1/pretrain` 请按实际实验替换。
+
+```bash
+python -u main.py --choice 4 --checkpoint runs/cityscape_lr_aspp_v1_2_1_guided/run1/pretrain/best_miou.pth --data-root /root/autodl-tmp/cityscape/gtFine
+```
+
+加载 checkpoint 中的结构与验证缩放参数，对 `leftImg8bit/test` 逐张推理，不更新权重。结果保存在 `runs/cityscape_lr_aspp_v1_2_1_guided/test/`，再次运行时自动分配新目录。
+
+- `submission.zip` 包含原图尺寸的官方 labelId 预测，可用于 Cityscapes 评测。
+- `test_metrics.json` 记录图片与有效标注数量。公开版 `gtFine/test` 缺少有效语义真值，mIoU 和像素准确率会显示为 `null`。每张图片都有有效真值时，额外计算整套 mIoU、像素准确率和各类别 IoU。
+
+[测试划分与结果说明](../README.md#独立测试)
+
 [数据布局、类别映射与全部模型](../README.md) · [模型实现](segmentation/models/) · [训练设置](segmentation/config.py)

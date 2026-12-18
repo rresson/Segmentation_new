@@ -72,8 +72,9 @@ class CityscapesDataset(Dataset[tuple[Tensor, Tensor]]):
         self.cfg = cfg
         self._worker_seed = None
         split = {"training": "train", "validation": "val"}.get(split, split)
-        if split not in ("train", "val"):
-            raise ValueError(f"Cityscapes 仅支持 train 和 val，收到 {split!r}")
+        if split not in ("train", "val", "test"):
+            raise ValueError(f"Cityscapes 仅支持 train、val、test，收到 {split!r}")
+        self.split = split
         self.training = split == "train"
         root = cityscapes_root(cfg.data_root)
         image_dir = root / "leftImg8bit" / split
@@ -83,11 +84,13 @@ class CityscapesDataset(Dataset[tuple[Tensor, Tensor]]):
             raise FileNotFoundError(
                 f"未找到 {image_dir}/*/*_leftImg8bit.png。gtFine 仅含标注，需要同级 leftImg8bit。"
             )
-        # 固定随机子集；0 表示全部。两个阶段相同种子会选择相同图片。
-        limit_name = "max_train_samples" if self.training else "max_val_samples"
-        limit = getattr(cfg, limit_name)
-        if limit is None:
-            limit = SINGLE_STAGE_DEFAULTS[limit_name]
+        # test 总是读取整个 split，避免验证集的采样上限截断提交结果。
+        limit = 0
+        if split != "test":
+            limit_name = "max_train_samples" if self.training else "max_val_samples"
+            limit = getattr(cfg, limit_name)
+            if limit is None:
+                limit = SINGLE_STAGE_DEFAULTS[limit_name]
         if limit > 0 and len(self.images) > limit:
             rng = random.Random(cfg.seed + (0 if self.training else 10000))
             indices = sorted(rng.sample(range(len(self.images)), limit))
@@ -98,10 +101,14 @@ class CityscapesDataset(Dataset[tuple[Tensor, Tensor]]):
             frame = image.name.removesuffix("_leftImg8bit.png")
             converted = city_dir / f"{frame}_gtFine_labelTrainIds.png"
             raw = city_dir / f"{frame}_gtFine_labelIds.png"
-            mask = converted if converted.is_file() else raw
-            if not mask.is_file():
+            if converted.is_file():
+                self.masks.append(converted)
+            elif raw.is_file():
+                self.masks.append(raw)
+            elif split == "test":
+                self.masks.append(None)
+            else:
                 raise FileNotFoundError(f"{image} 缺少对应的 {raw} 或 {converted.name}")
-            self.masks.append(mask)
         self.mean = torch.tensor(cfg.mean).view(3, 1, 1)
         self.std = torch.tensor(cfg.std).view(3, 1, 1)
 
@@ -120,10 +127,12 @@ class CityscapesDataset(Dataset[tuple[Tensor, Tensor]]):
         cfg = self.cfg
         with Image.open(self.images[index]) as src:
             image = src.convert("RGB")
-        with Image.open(self.masks[index]) as src:
-            mask = src.copy()  # 保留索引值；不要 convert('RGB')。
-        if image.size != mask.size:
-            raise ValueError(f"图片和标注尺寸不一致：{self.images[index]}")
+        mask_path = self.masks[index]
+        if mask_path is not None:
+            with Image.open(mask_path) as src:
+                mask = src.copy()  # 保留索引值；不要 convert('RGB')。
+            if image.size != mask.size:
+                raise ValueError(f"图片和标注尺寸不一致：{self.images[index]}")
         width, height = image.size
         if self.training:
             # 图像和标签使用完全相同的缩放、裁剪与翻转参数。
@@ -148,7 +157,7 @@ class CityscapesDataset(Dataset[tuple[Tensor, Tensor]]):
             if random.random() < 0.5:
                 image, mask = ImageOps.mirror(image), ImageOps.mirror(mask)
         else:
-            # 验证仅对输入图像作确定性等比例缩放；标签保留原始分辨率。
+            # 验证和测试等比缩放输入图像，标签保留原始分辨率。
             scale = min(
                 cfg.val_short_side / min(width, height),
                 cfg.val_max_side / max(width, height),
@@ -160,6 +169,10 @@ class CityscapesDataset(Dataset[tuple[Tensor, Tensor]]):
         array = np.array(image, dtype=np.float32) / 255.0
         tensor = torch.from_numpy(array).permute(2, 0, 1).contiguous()
         tensor = (tensor - self.mean) / self.std
-        train_ids = self.masks[index].name.endswith("_gtFine_labelTrainIds.png")
-        label = torch.from_numpy(encode_mask(np.array(mask), cfg, train_ids=train_ids))
+        if mask_path is None:
+            # 公开 test 可以只有 RGB。保留原图尺寸，全部忽略，绝不计入测试指标。
+            label = torch.full((height, width), cfg.ignore_index, dtype=torch.long)
+        else:
+            train_ids = mask_path.name.endswith("_gtFine_labelTrainIds.png")
+            label = torch.from_numpy(encode_mask(np.array(mask), cfg, train_ids=train_ids))
         return tensor, label

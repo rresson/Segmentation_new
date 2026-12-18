@@ -1,6 +1,6 @@
 # Cityscapes 精细标注分割
 
-27 个模型共用一份数据。默认从本目录的 `leftImg8bit` 读取 RGB 图片，从 `gtFine` 读取单通道语义标签。训练集与验证集沿用官方 `train` 和 `val` 子目录，不重新随机划分，不读取测试集。数据需从 [Cityscapes](https://www.cityscapes-dataset.com/downloads/) 获取并解压。
+27 个模型共用一份数据。默认从本目录的 `leftImg8bit` 读取 RGB 图片，从 `gtFine` 读取单通道语义标签。数据沿用官方 `train`、`val`、`test` 三个划分。训练使用 `train`，选取最佳 checkpoint 和早停只使用 `val`。测试仅在指定工程中手动运行。数据需从 [Cityscapes](https://www.cityscapes-dataset.com/downloads/) 获取并解压。
 
 ## 数据布局
 
@@ -8,16 +8,19 @@
 cityscape/
 ├── leftImg8bit/
 │   ├── train/aachen/aachen_000000_000019_leftImg8bit.png
-│   └── val/frankfurt/frankfurt_000000_000294_leftImg8bit.png
+│   ├── val/frankfurt/frankfurt_000000_000294_leftImg8bit.png
+│   └── test/berlin/berlin_000000_000019_leftImg8bit.png
 ├── gtFine/
 │   ├── train/aachen/aachen_000000_000019_gtFine_labelIds.png
-│   └── val/frankfurt/frankfurt_000000_000294_gtFine_labelIds.png
+│   ├── val/frankfurt/frankfurt_000000_000294_gtFine_labelIds.png
+│   └── test/berlin/berlin_000000_000019_gtFine_labelIds.png
 ├── Segmentation_V2_train/
+├── Segmentation_V2_V2_v1.2.1/
 ├── Segmentation_V2_LR-ASPP_V1.2.1.2/
 └── ...
 ```
 
-示例列出部分文件。两个目录使用相同的城市名、序列号和帧号。只有 `gtFine` 时缺少训练图片，需同时解压 `leftImg8bit_trainvaltest.zip`。官方完整划分应有 2,975 张训练图片和 500 张验证图片。加载器会检查已选图片的标注是否存在及尺寸是否一致。启动后可在控制台核对样本数量，并查看输出目录的 `samples.json`。
+示例列出部分文件。两个目录使用相同的城市名、序列号和帧号。只有 `gtFine` 时缺少训练图片，需同时解压 `leftImg8bit_trainvaltest.zip`。官方完整划分应有 2,975 张训练图片、500 张验证图片和 1,525 张测试图片。加载器会检查已选图片的标注是否存在及尺寸是否一致。启动后可在控制台核对样本数量，并查看输出目录的 `samples.json`。
 
 ## 启动
 
@@ -52,6 +55,35 @@ python -u main.py --choice 2 --data-root /root/autodl-tmp/cityscape --checkpoint
 - 训练使用等比缩放、同步裁剪、随机水平翻转。默认 RGB 输入为 **512×1024**，`--crop-size` 指定高度，宽度为高度两倍。填充标签使用 255。验证时按短边 512、长边上限 1024 等比缩放图片，将类别分数插值回原始标签尺寸后评估 mIoU 与像素准确率。
 - 默认 pipeline 读取完整训练与验证划分。保留各工程原有训练预算，`segmentation_V2` 与 `Segmentation_V2_V3_mini` 默认每阶段 5 轮，其余默认每阶段 100 轮，连续 10 轮验证 mIoU 未提高时早停。显式 `--mode` 的单阶段入口有独立的预算，跑全量时可指定 `--max-train-samples 0 --max-val-samples 0`。
 - 显存不足可使用 `--batch-size 4`，也可加上 `--crop-size 256 --val-short-side 256 --val-max-side 512`。做消融对照时固定这些设置。数据加载进程遇到共享内存限制时可用 `--num-workers 0`。
+
+## 独立测试
+
+| 对比模型 | 工程目录 |
+|---|---|
+| V2_V2 基线 | [Segmentation_V2_train](Segmentation_V2_train/) |
+| V2_V2 v1.2.1 | [Segmentation_V2_V2_v1.2.1](Segmentation_V2_V2_v1.2.1/) |
+| V2_LR-ASPP V1.2.1.2 | [Segmentation_V2_LR-ASPP_V1.2.1.2](Segmentation_V2_LR-ASPP_V1.2.1.2/) |
+
+进入任一工程，运行 `python -u main.py`，选择 **4**，输入本工程 19 类完整 `best_miou.pth` 或 `last.pth` 路径。V2_V2 基线也兼容原始 `segmentation_V2` 对应结构的 Cityscapes 整模。测试需要训练器保存的模型参数及 `config`，单独的 backbone、ADE20K 的 150 类模型不能直接测试。
+
+从本目录运行以下示例时，请按实际位置修改权重路径和数据根目录。
+
+```bash
+cd Segmentation_V2_V2_v1.2.1
+python -u main.py --choice 4 --checkpoint runs/cityscape_v2_v2_v1_2_1/run1/pretrain/best_miou.pth --data-root /root/autodl-tmp/cityscape/gtFine
+```
+
+`pipeline.py --choice 4` 和 `main.py --mode test` 提供同一测试入口。默认使用工程上一级的数据，支持 `--device`、`--num-workers`、`--output-root`。从权重恢复结构、归一化和验证缩放尺寸，必要时可用 `--val-short-side` 和 `--val-max-side` 指定测试缩放。逐张处理全部 `leftImg8bit/test`，不抽样，不做随机增强，也不修改权重或训练记录。
+
+**公开 test 的语义真值由官方保留。** [Cityscapes 官方说明](https://github.com/mcordts/cityscapesScripts#readme)指出，公开 `gtFine/test` 只提供自车与校正边界等忽略区域。缺少标签或标签全为忽略值时仍能生成预测。只有每张测试图都有至少一个有效标注像素时，才计算本地测试指标。部分标注不会作为整套测试集的成绩。
+
+每次测试在工程的输出根目录下新建 `test/`、`test_2/` 等独立目录。
+
+| 输出文件 | 用途 |
+|---|---|
+| `predictions/<城市>/*_pred.png` | 先将 19 通道类别分数插值到原图尺寸，再取最大值并将 trainId 反映射为官方 labelId，保存单通道 8 位 PNG |
+| `submission.zip` | 只收录本次预测 PNG，供自行提交至官方评测服务器。代码不上传图片。正式提交前请核对是否有 1,525 张预测 |
+| `test_metrics.json` | 记录 checkpoint、样本数量、缺失与全忽略数量。完整标注时提供 `test_miou`、`test_accuracy` 和 `class_iou`，为 0–1 比例。无完整标注时指标为 `null` |
 
 ## 19 类标签
 
