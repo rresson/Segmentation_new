@@ -1,0 +1,97 @@
+# Cityscapes 原版 V2_V2 部署验证
+
+本目录可独立运行，兼容原工程 `cityscape/Segmentation_V2_train` 默认三路头的完整 19 类 FP32 checkpoint。仅执行推理、对照评估和可选导出。不会下载权重、启动训练、修改 checkpoint 或自动安装依赖。
+
+## 第一次运行
+
+在本目录下打开终端，使用已能运行原项目的 Python 环境。Python 3.10+，建议使用已有的 CUDA 版 PyTorch。首次新建环境时先按设备安装 PyTorch，再手动运行 `python -m pip install -r requirements.txt`。
+
+```powershell
+python -u main.py
+```
+
+- 选 **1** 在 val 上计算指标，同时对比原始 FP32 计算路径。建议先选这一项。
+- 选 **2** 在 test 上导出预测和官方提交包。直接回车选择此项。
+- 依次输入完整 `best_miou.pth` 路径和数据根目录。也可以输入同级的 `gtFine` 或 `leftImg8bit` 路径。Windows 盘符请写成 `D:/...`。相对路径以终端当前目录为基准。
+
+模型文件可以来自原项目的 pretrain、head 或 custom 阶段，必须包含完整 backbone 与三路 classifier。请勿使用 `backbone_best_miou.pth`、ADE20K 150 类、单路头、V2_V2 v1.2.1 或 LR-ASPP 权重。加载使用 `weights_only=True`，严格匹配推理参数，忽略仅训练时使用的 auxiliary_head。只加载可信来源的文件。
+
+## PowerShell 命令
+
+将第一行替换为自己的原版 V2_V2 权重位置。以下数据目录为示例。
+
+```powershell
+$ckpt = "D:/Segmentation_Project/Segmentation_cityscape_V2_train/runs/cityscape/run1/pretrain/best_miou.pth"
+$data = "D:/Segmentation_Project/cityscape"
+python -u main.py --checkpoint "$ckpt" --data-root "$data" --split val --compare --device cuda
+```
+
+命令行省略 `--split` 时使用 test。设备默认 auto，优先使用 CUDA，没有 CUDA 时使用 CPU。显式指定 cuda 时如 CUDA 不可用将直接报错。
+
+```powershell
+python -u main.py --checkpoint "$ckpt" --data-root "$data" --split test
+```
+
+每次运行只读取所选 split，使用其全部图片。目录按 Cityscapes 官方结构组织。
+
+```text
+cityscape/
+  leftImg8bit/{val,test}/<city>/*_leftImg8bit.png
+  gtFine/{val,test}/<city>/*_gtFine_labelIds.png
+```
+
+支持 `*_gtFine_labelTrainIds.png`，两种编码同时存在时优先使用后者。val 必须提供对应标注。公开 test 通常只有忽略区域或缺少标注。
+
+## 输出与分数
+
+默认在本项目 `runs/cityscape/<split>/runN/` 下创建新目录，也可以指定 `--output-root`。不会覆盖已有实验。
+
+| 文件 | 内容 |
+|---|---|
+| `val_metrics.json` 或 `test_metrics.json` | 设备、权重、输入分辨率、图片数、有效像素、mIoU、像素准确率和逐类 IoU |
+| `predictions/<city>/*_pred.png` | 原图分辨率的单通道官方 labelId |
+| `submission.zip` | 只在 test 全部推理成功后生成，供提交官方服务器 |
+| `v2_cityscapes.onnx` | 仅在启用 `--export-onnx` 并通过检查后生成 |
+
+`--compare` 使用同一份 checkpoint 和相同输入，额外计算原始 FP32 路径。JSON 中的 mIoU、准确率和预测一致率为 0 到 1 的比例，`comparison.miou_delta_pp` 为部署版减原版的 mIoU 百分点差。最大绝对误差对比输入分辨率下的 logits。预测一致率按恢复至原图后的全部像素统计，包括无真值区域。两路均关闭混合精度，分数可能与原训练日志中的 AMP 验证略有不同。
+
+没有完整有效标注时，`status` 为 `predictions_only`，精度字段为 `null`。可以查看两路预测一致率，不能根据它推断真实准确率。[官方 test 说明](https://github.com/mcordts/cityscapesScripts/blob/master/README.md#L45)
+
+## ONNX 与 Hailo
+
+以下命令导出固定尺寸的 FP32 ONNX，同时执行正常的 PyTorch 验证。首张实际图片会通过 ONNX checker 和 ONNX Runtime CPU 数值对照，`onnx` 字段记录算子数与首图误差。整套分数来自 PyTorch。
+
+```powershell
+python -m pip install -r requirements-onnx.txt
+python -u main.py --checkpoint "$ckpt" --data-root "$data" --split val --compare --export-onnx
+```
+
+| 接口 | 默认设置 |
+|---|---|
+| 输入 rgb | NCHW，FP32，1×3×512×1024，已做 RGB 归一化 |
+| 输出 scores_s8 | NCHW，FP32，1×19×64×128，未做 softmax 或 argmax |
+| 导出方式 | opset 18，静态 batch 1，按第一张图预处理后的尺寸固定 |
+| 主机后处理 | FP32 双线性恢复到网络输入尺寸，再到原图尺寸，最后 argmax |
+
+使用 checkpoint 中的验证缩放与 mean/std。裸 state_dict 采用默认的短边 512、长边上限 1024、mean=(0.485, 0.456, 0.406)、std=(0.229, 0.224, 0.225)。若实际训练使用非默认参数，请优先使用包含 config 的完整 checkpoint。同一运行中的缩放后输入尺寸必须一致。
+
+模型加载后预计算 24 张位置编码表，按行列分别合并 Q/K/V 的空间 Softmax，保留 6 个轴向注意力模块。移除 Fusion1 同尺寸插值，保留 Fusion2、Fusion3 单次双线性插值和原始 `align_corners=False`。最后一次步幅 8 分数上采样移至主机。模型仍有 833,335 个参数。默认导出图在 PyTorch 2.9.1 下为 2 个 Resize、24 个 Softmax、24 个 MatMul。
+
+**Hailo 实机测试**需要先用目标芯片匹配的 Dataflow Compiler 解析、校准并编译为 HEF。使用与导出相同的归一化 RGB 分布从训练集准备校准输入，避免在编译脚本重复归一化。需保持单输入、单输出、19 通道步幅 8 分数。请确认实际编译器支持该图中的动态特征矩阵乘法、归约与 Softmax。ONNX 通过检查不能保证已可生成 HEF。
+
+安装与设备、驱动匹配的 HailoRT Python 接口 `hailo_platform` 后执行以下命令。
+
+```powershell
+python -u main.py --checkpoint "$ckpt" --data-root "$data" --split val --hef "D:/models/v2_cityscapes.hef" --compare
+```
+
+`--hef` 使用 HailoRT 的 VDevice 和 InferModel 进行板端推理。主机缓冲区使用 HWC FP32，由 HailoRT 负责量化边界转换。HEF 自带的模型参数决定设备输出，.pth 用于读取预处理设置和构建对照模型。请使用从同一份权重编译的 HEF。程序检查端口数量和形状，无法根据端口验证参数来源。缺少硬件或运行库时会报错，不会回退成模拟的板端结果。未提供 HEF 时使用 CPU 或 GPU 上的 FP32 部署计算路径，无法由此测得 INT8 精度和芯片速度。
+
+## 回归测试
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q tests
+```
+
+测试使用合成数据与临时权重。完整仓库下还会直接导入原版 Cityscapes V2 进行数值对照，单独下载时跳过该项。HailoRT 测试使用模拟接口检查缓冲区、尺寸与计分逻辑。实际编译和板端性能需要另行验证。

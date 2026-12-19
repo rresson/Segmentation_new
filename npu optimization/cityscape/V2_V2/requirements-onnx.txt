@@ -1,0 +1,4 @@
+-r requirements.txt
+onnx>=1.18
+onnxscript>=0.5
+onnxruntime>=1.20
