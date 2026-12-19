@@ -1,0 +1,4 @@
+# Install the right PyTorch build for your device first. Never pin/downgrade a CUDA build.
+torch>=2.9
+numpy>=1.24
+Pillow>=10

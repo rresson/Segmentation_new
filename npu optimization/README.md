@@ -1,6 +1,14 @@
 # NPU 部署验证
 
-目前仅提供 [Cityscapes · V2_V2 原版](cityscape/V2_V2/)，可单独下载该子目录。加载原始 19 类完整权重后，可在 GPU 或 CPU 上验证部署图，按需导出静态 ONNX。选用 Hailo 实机时还需与目标设备匹配的 HEF、驱动和 HailoRT。
+下列 Cityscapes 工程都可以单独下载，均使用各自模型的完整 19 类 FP32 checkpoint。运行 `python -u main.py` 后选 1 即可用同一份权重在 val 上对照原始路径和部署路径。
+
+| 工程 | 分割头 | 默认部署图输出（NCHW） |
+|---|---|---|
+| [V2_V2](cityscape/V2_V2/) | 原版三路融合 | 1×19×64×128 |
+| [V2_V2_v1.2.1_npu](cityscape/V2_V2_v1.2.1_npu/) | 多尺度语义注入与 S4 细节 | 1×19×128×256 |
+| [V2_LR-ASPP_v1.2.1.2_npu](cityscape/V2_LR-ASPP_v1.2.1.2_npu/) | S4 语义门控、F1 空间注意力与 F2 残差 | 1×19×128×256 |
+
+各目录的 `config.py` 集中设置数据、权重、输出和设备。默认在 GPU 或 CPU 上验证部署图，可选导出静态 ONNX。Hailo 实机运行还需要与模型和目标芯片匹配的 HEF、驱动及 HailoRT。
 
 训练工程、checkpoint 和数据划分保持原样。此目录没有训练入口。
 
