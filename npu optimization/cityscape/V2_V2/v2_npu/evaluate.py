@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 from zipfile import ZipFile
@@ -108,7 +108,8 @@ def _evaluate(pairs, cfg, size, device, run, on_chip, reference, folder, archive
 
 @torch.no_grad()
 def evaluate(*, checkpoint: Path, data_root: Path, output_root: Path, split="test",
-             device="auto", compare=False, export_onnx=False, hef=None):
+             device="auto", compare=False, export_onnx=False, hef=None,
+             val_short_side=None, val_max_side=None):
     if export_onnx and hef is not None:
         raise ValueError("请分别执行 ONNX 导出验证和 HEF 测试。")
     if device == "auto":
@@ -121,6 +122,12 @@ def evaluate(*, checkpoint: Path, data_root: Path, output_root: Path, split="tes
         torch.backends.cudnn.allow_tf32 = False
 
     model, cfg, epoch = load_checkpoint(checkpoint)
+    # Both paths must see the same input, including when benchmarking another resolution.
+    short = cfg.val_short_side if val_short_side is None else val_short_side
+    maximum = cfg.val_max_side if val_max_side is None else val_max_side
+    if type(short) is not int or type(maximum) is not int or not 32 <= short <= maximum:
+        raise ValueError("验证尺寸需满足 32 <= val_short_side <= val_max_side，单位为整数像素。")
+    cfg = replace(cfg, val_short_side=short, val_max_side=maximum)
     pairs = frames(data_root, split)
     sample, _ = load_image(pairs[0][0], cfg)
     size = tuple(sample.shape[-2:])
@@ -128,6 +135,7 @@ def evaluate(*, checkpoint: Path, data_root: Path, output_root: Path, split="tes
     folder = _new_run(output_root, split)
     report = {
         "split": split, "checkpoint": str(checkpoint.resolve()), "epoch": epoch,
+        "data_root": str(data_root.resolve()), "output_root": str(output_root.resolve()),
         "backend": "hailort" if on_chip else "pytorch_fp32",
         "host_device": str(device), "input_hw": list(size), "num_classes": 19,
         "preprocess": {**asdict(cfg), "mean": list(cfg.mean), "std": list(cfg.std)},

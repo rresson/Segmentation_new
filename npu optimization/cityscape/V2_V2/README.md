@@ -2,7 +2,35 @@
 
 本目录可独立运行，兼容原工程 `cityscape/Segmentation_V2_train` 默认三路头的完整 19 类 FP32 checkpoint。仅执行推理、对照评估和可选导出。不会下载权重、启动训练、修改 checkpoint 或自动安装依赖。
 
-## 第一次运行
+## 集中设置实验参数
+
+直接编辑与 `main.py` 同级的 [config.py](config.py)。保存后重新运行 `python -u main.py` 即可。下面是 Windows 下的示例，请按实际数据和原版 19 类权重的位置填写。
+
+```python
+data_root = "F:/Segmentation_Project/cityscape/gtFine"
+checkpoint = "F:/Segmentation_Project/Segmentation_cityscape_V2_train/runs/cityscape/run1/pretrain/best_miou.pth"
+output_root = "runs/cityscape"
+split = "val"
+device = "auto"
+compare = True
+```
+
+只需填写想固定的项目。数据和权重路径留空时，程序会询问缺少的路径。设置好两个路径后，保留 `split = ""` 可继续使用原菜单。设为 `"val"` 或 `"test"` 则直接运行相应划分。
+
+| 配置项 | 用法 |
+|---|---|
+| `data_root` | 数据根目录或其下的 `gtFine`、`leftImg8bit` |
+| `checkpoint` | 原版 V2_V2 完整 .pth |
+| `output_root` | 结果根目录，程序自动创建 `val/runN` 或 `test/runN` |
+| `device` | `"auto"`、`"cuda"`、`"cpu"`，auto 优先使用 CUDA |
+| `compare` | `True` 开启同权重 FP32 对照，`False` 关闭。`None` 仅在菜单选 1 时自动开启 |
+| `val_short_side`、`val_max_side` | 默认为 `None`，分别继承权重中的验证短边与长边上限。覆盖时保持宽高比，两条路径共用同一尺寸，HEF 输入形状须匹配 |
+| `export_onnx`、`hef` | 导出 ONNX 或指定 HEF 路径，两种模式互斥，默认均关闭 |
+| `omp_num_threads`、`mkl_num_threads` | 进程默认线程数，已有同名环境变量优先 |
+
+配置文件中的相对路径以 `config.py` 所在目录为基准，包括从 PyCharm 启动时。命令行和交互输入的相对路径以终端当前目录为基准。命令行参数仅覆盖本次运行。例如 `python -u main.py --split test --no-compare --pytorch-only` 会沿用已配置的路径，但关闭对照、ONNX 导出和 HEF 运行。也可使用 `--val-short-side` 与 `--val-max-side` 临时调整验证分辨率。
+
+## 首次交互运行
 
 在本目录下打开终端，使用已能运行原项目的 Python 环境。Python 3.10+，建议使用已有的 CUDA 版 PyTorch。首次新建环境时先按设备安装 PyTorch，再手动运行 `python -m pip install -r requirements.txt`。
 
@@ -12,7 +40,7 @@ python -u main.py
 
 - 选 **1** 在 val 上计算指标，同时对比原始 FP32 计算路径。建议先选这一项。
 - 选 **2** 在 test 上导出预测和官方提交包。直接回车选择此项。
-- 依次输入完整 `best_miou.pth` 路径和数据根目录。也可以输入同级的 `gtFine` 或 `leftImg8bit` 路径。Windows 盘符请写成 `D:/...`。相对路径以终端当前目录为基准。
+- 按提示输入完整 `best_miou.pth` 路径和数据根目录。已在配置文件填写的路径会自动跳过。Windows 盘符请写成 `D:/...`。
 
 模型文件可以来自原项目的 pretrain、head 或 custom 阶段，必须包含完整 backbone 与三路 classifier。请勿使用 `backbone_best_miou.pth`、ADE20K 150 类、单路头、V2_V2 v1.2.1 或 LR-ASPP 权重。加载使用 `weights_only=True`，严格匹配推理参数，忽略仅训练时使用的 auxiliary_head。只加载可信来源的文件。
 
@@ -26,7 +54,7 @@ $data = "D:/Segmentation_Project/cityscape"
 python -u main.py --checkpoint "$ckpt" --data-root "$data" --split val --compare --device cuda
 ```
 
-命令行省略 `--split` 时使用 test。设备默认 auto，优先使用 CUDA，没有 CUDA 时使用 CPU。显式指定 cuda 时如 CUDA 不可用将直接报错。
+命令行提供了数据或权重路径且省略 `--split` 时，优先采用配置中的划分，未设置则使用 test。显式指定 cuda 时如 CUDA 不可用将直接报错。
 
 ```powershell
 python -u main.py --checkpoint "$ckpt" --data-root "$data" --split test
