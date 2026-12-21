@@ -2,7 +2,15 @@
 
 ## ADE20K
 
-[ADE20K 统一测试入口](ADE20K/) 可单独下载，自动识别 V2_V2、V2_V2_v1.2.1 和 V2_LR-ASPP_v1.2.1.2 的完整 150 类 checkpoint。进入目录运行 `python -u main.py`，选 1 对比原始验证、固定输入原模型与部署路径的 mIoU。
+三个 ADE20K 独立工程的目录名与 Cityscapes 一致。进入对应文件夹，设置 `config.py` 中的完整 150 类权重和数据路径后，运行 `python -u main.py`。选 1 对比原始验证、固定输入原模型和部署路径的 mIoU。
+
+| 独立目录 | 对应的 ADE20K 训练工程 | 部署分数形状（输入 256 × 256） |
+|---|---|---|
+| [V2_V2](ADE20K/V2_V2/) | `Segmentation_V2_train` | 1 × 150 × 32 × 32 |
+| [V2_V2_v1.2.1_npu](ADE20K/V2_V2_v1.2.1_npu/) | `Segmentation_V2_V2_v1.2.1` | 1 × 150 × 64 × 64 |
+| [V2_LR-ASPP_v1.2.1.2_npu](ADE20K/V2_LR-ASPP_v1.2.1.2_npu/) | `Segmentation_V2_LR-ASPP_V1.2.1.2` | 1 × 150 × 64 × 64 |
+
+[ADE20K 统一入口](ADE20K/) 继续支持自动识别这三个分割头。
 
 ## Cityscapes
 
